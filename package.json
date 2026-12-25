@@ -1,7 +1,7 @@
 {
   "name": "three-buta",
   "version": "0.1.0",
-  "description": "Procedural 3D bushes for Three.js: real leaf geometry, wind, growth and flowers",
+  "description": "Procedural 3D bush generator for Three.js: real leaves, wind, growth, flowers and berries",
   "author": "Jasurbek Haydarov",
   "license": "MIT",
   "type": "module",
@@ -30,11 +30,20 @@
   "keywords": [
     "three",
     "threejs",
+    "three.js",
+    "webgl",
+    "3d",
     "procedural",
+    "procedural-generation",
+    "generator",
     "bush",
     "shrub",
     "plant",
     "vegetation",
+    "foliage",
+    "leaves",
+    "wind",
+    "nature",
     "buta"
   ],
   "peerDependencies": {

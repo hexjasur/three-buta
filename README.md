@@ -1,33 +1,123 @@
+<div align="center">
+
 # three-buta
 
-Procedural 3D bushes for [Three.js](https://threejs.org). Every leaf is real folded geometry, not a flat picture. Includes wind, a growth animation, flowers and four presets. No image files to load: textures are drawn in code.
+**Procedural 3D bushes for [Three.js](https://threejs.org), with real leaves, wind, flowers and berries.**
 
-*Buta* is Uzbek for bush.
+[![npm version](https://img.shields.io/npm/v/three-buta?color=2f5a1c)](https://www.npmjs.com/package/three-buta)
+[![npm downloads](https://img.shields.io/npm/dm/three-buta?color=2f5a1c)](https://www.npmjs.com/package/three-buta)
+[![Demo deploy](https://github.com/hexjasur/three-buta/actions/workflows/pages.yml/badge.svg)](https://github.com/hexjasur/three-buta/actions/workflows/pages.yml)
+[![MIT license](https://img.shields.io/npm/l/three-buta?color=2f5a1c)](https://github.com/hexjasur/three-buta/blob/main/LICENSE)
 
-**[Live demo](https://hexjasur.github.io/three-buta/)**
+[![A 3D bush grows out of the ground, sways in the wind and changes between green, flowering, dark, autumn and berry looks](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/demo.gif)](https://hexjasur.github.io/three-buta/)
+
+**[Open the live demo](https://hexjasur.github.io/three-buta/)** · [npm](https://www.npmjs.com/package/three-buta) · [Report a bug](https://github.com/hexjasur/three-buta/issues)
+
+</div>
+
+## Why three-buta
+
+- **Real leaves.** Every leaf is folded 3D geometry, not a flat picture on a card, so close-ups hold up.
+- **Alive.** Wind bends branches and flutters leaves on the GPU. `grow()` raises the bush out of the ground.
+- **Repeatable.** The same seed always gives the same bush.
+- **Nothing to download.** No models and no image files; bark and leaf textures are drawn in code.
+- **Small.** About 8 KB gzipped, with Three.js as the only peer dependency.
+- **Typed.** TypeScript definitions included.
+
+*Buta* is the Uzbek word for bush.
+
+## Presets
+
+| `green` | `bloom` | `berry` | `autumn` | `dark` |
+|:---:|:---:|:---:|:---:|:---:|
+| ![Green 3D bush](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/green.jpg) | ![3D bush with pink flowers](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/bloom.jpg) | ![3D bush with red berries](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/berry.jpg) | ![Orange autumn 3D bush](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/autumn.jpg) | ![Dark purple 3D bush](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/dark.jpg) |
+
+## Install
 
 ```sh
 npm install three-buta three
 ```
+
+## Quick start
 
 ```js
 import { Bush } from 'three-buta';
 
 const bush = new Bush({ preset: 'bloom', seed: 7 });
 scene.add(bush);
-bush.grow(); // optional: rise out of the ground
+bush.grow(); // optional growth animation
 
 // in your render loop, delta in seconds
 bush.update(delta);
 ```
 
-The same seed always gives the same bush. A bush is about 2 units tall; use `bush.scale` to fit your scene.
+<details>
+<summary><b>Complete page, no build step</b></summary>
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>three-buta</title>
+  <style>body { margin: 0; overflow: hidden }</style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+      "three-buta": "https://cdn.jsdelivr.net/npm/three-buta/build/three-buta.js"
+    } }
+  </script>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { Bush } from 'three-buta';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  document.body.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#d8e3d3');
+  const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 50);
+  camera.position.set(3, 2, 5);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 0.9, 0);
+
+  const sun = new THREE.DirectionalLight('#fff3df', 4);
+  sun.position.set(4, 6, 2);
+  sun.castShadow = true;
+  scene.add(sun, new THREE.HemisphereLight('#d9ebff', '#5d6b35', 2.5));
+
+  const bush = new Bush({ preset: 'bloom' });
+  scene.add(bush);
+  bush.grow();
+
+  let last = performance.now();
+  renderer.setAnimationLoop(() => {
+    const now = performance.now();
+    bush.update((now - last) / 1000);
+    last = now;
+    controls.update();
+    renderer.render(scene, camera);
+  });
+</script>
+</body>
+</html>
+```
+
+</details>
 
 ## Options
 
+Pass any of these to `new Bush({ ... })` or `bush.set({ ... })`.
+
 | Option | Default | Meaning |
 |---|---|---|
-| `preset` | – | `green`, `dark`, `autumn` or `bloom` |
+| `preset` | – | `green`, `bloom`, `berry`, `autumn` or `dark` (constructor only) |
 | `seed` | `7` | Shape of the bush |
 | `stems` | `14` | Stems rising from the ground |
 | `height`, `width` | `1` | Stem length and outward lean |
@@ -35,20 +125,35 @@ The same seed always gives the same bush. A bush is about 2 units tall; use `bus
 | `bark` | `#6d5741` | Branch colour |
 | `leaves` | | `density`, `size`, `inner`, `outer`, `young` |
 | `flowers` | | `count` (maximum), `size`, `color` |
+| `berries` | | `count` (maximum), `size`, `color` |
 | `litter` | | Fallen leaves: `count`, `radius` |
 
+Mix them freely, for example an autumn bush with purple berries:
+
 ```js
-bush.set({ leaves: { density: 10, outer: '#7a2f8f' } }); // merge and rebuild
-bush.loadPreset('autumn');                               // new look, same shape settings
-bush.wind = 2;                                           // immediate, no rebuild
-bush.dispose();                                          // free GPU memory
+new Bush({ preset: 'autumn', berries: { count: 200, color: '#5b2a86' } });
 ```
+
+## API
+
+| | |
+|---|---|
+| `bush.update(delta)` | Advance wind and growth; call every frame |
+| `bush.grow(seconds = 3.2)` | Play the growth animation |
+| `bush.growth` | Set growth yourself, from `0` to `1` |
+| `bush.wind` | Change wind immediately, without a rebuild |
+| `bush.set(options)` | Merge options and rebuild |
+| `bush.loadPreset(name)` | New look, same seed and size |
+| `bush.leafCount`, `bush.triangleCount` | What the bush costs |
+| `bush.dispose()` | Free GPU memory |
+
+`Bush` extends `THREE.Group`, so `position`, `rotation` and `scale` work as usual. A default bush is about 2 units tall.
 
 ## Good to know
 
-- Needs `WebGLRenderer`. `WebGPURenderer` does not support the shader hooks used here.
+- Needs Three.js r180 or newer and `WebGLRenderer`. `WebGPURenderer` does not support the shader hooks used here.
 - Light glowing through leaves uses the scene's first `DirectionalLight`.
-- A default bush is roughly 19,000 leaves and 450,000 triangles. For many bushes, lower `stems` and `leaves.density`.
+- A default bush has roughly 19,000 leaves and 440,000 triangles in a handful of draw calls. For many bushes, lower `stems` and `leaves.density`.
 
 ## Development
 
@@ -59,14 +164,7 @@ npm test
 npm run build      # library to build/, demo to dist/
 ```
 
-### Releasing
-
-```sh
-npm version patch   # or minor / major
-git push --follow-tags
-```
-
-GitHub Actions then publishes the new version to npm and GitHub Packages (`@hexjasur/three-buta`) and opens a GitHub release.
+To release, run `npm version patch` (or `minor`, `major`) and `git push --follow-tags`. GitHub Actions publishes to npm and GitHub Packages (`@hexjasur/three-buta`) and opens a GitHub release.
 
 ## Credits
 
@@ -74,4 +172,4 @@ The idea of growing plants from sections and recursive branches was inspired by 
 
 ## License
 
-MIT © Jasurbek Haydarov
+[MIT](https://github.com/hexjasur/three-buta/blob/main/LICENSE) © Jasurbek Haydarov
