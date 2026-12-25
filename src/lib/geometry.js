@@ -13,7 +13,8 @@ function make(attributes, index) {
 }
 
 /** Hajmli barg: o'rtasidan buklangan, uchi egilgan. Qator: [uzunlik bo'yicha joyi, yarim eni] */
-export function leafGeometry() {
+export function leafGeometry(kind = 'full') {
+  if (kind !== 'full') return simpleLeaf(kind);
   const rows = [[0, 0.012], [0.16, 0.014], [0.34, 0.245], [0.58, 0.262], [0.83, 0.115], [1, 0.002]];
   const p = [], uv = [], ix = [], span = 0.262;
   for (const [t, w] of rows) for (const s of [-1, 0, 1]) {
@@ -24,6 +25,20 @@ export function leafGeometry() {
     const a = i * 3 + k;
     ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3);
   }
+  const g = make([['position', p, 3], ['uv', uv, 2]], ix);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Uzoqdan ko'rinadigan barg: light = 8, flat = 2 uchburchak (to'liq bargda 20) */
+function simpleLeaf(kind) {
+  const [p, uv, ix] = kind === 'flat'
+    ? [[0, 0, 0, -0.25, 0.45, 0.05, 0.25, 0.45, 0.05, 0, 1, -0.2], [0.5, 0, 0, 0.45, 1, 0.45, 0.5, 1], [0, 2, 1, 1, 2, 3]]
+    : [
+      [0, 0, 0, -0.25, 0.36, 0.065, 0, 0.36, -0.03, 0.25, 0.36, 0.065, -0.22, 0.66, -0.02, 0, 0.66, -0.1, 0.22, 0.66, -0.02, 0, 1, -0.24],
+      [0.5, 0, 0.02, 0.36, 0.5, 0.36, 0.98, 0.36, 0.08, 0.66, 0.5, 0.66, 0.92, 0.66, 0.5, 1],
+      [0, 2, 1, 0, 3, 2, 1, 2, 4, 2, 5, 4, 2, 3, 5, 3, 6, 5, 4, 5, 7, 5, 6, 7],
+    ];
   const g = make([['position', p, 3], ['uv', uv, 2]], ix);
   g.computeVertexNormals();
   return g;
@@ -47,8 +62,8 @@ export function flowerGeometry() {
 }
 
 /** Bandli yumaloq rezavor. Band boshi (0,0,0) da, meva y o'qi bo'ylab osiladi */
-export function berryGeometry() {
-  const p = [], n = [], c = [], ix = [], R = 0.21, AROUND = 10, DOWN = 7;
+export function berryGeometry(AROUND = 10, DOWN = 7) {
+  const p = [], n = [], c = [], ix = [], R = 0.21;
   const ring = (y, r, ny, nr, color) => {
     for (let j = 0; j <= AROUND; j++) {
       const a = (j / AROUND) * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
@@ -73,12 +88,15 @@ export function berryGeometry() {
   return make([['position', p, 3], ['normal', n, 3], ['color', c, 3]], ix);
 }
 
-/** Hamma shoxlar bitta geometriyada: bitta draw call */
-export function branchGeometry(branches, bark) {
+/** Hamma shoxlar bitta geometriyada: bitta draw call. `min` dan ingichka uchlar tashlab ketiladi */
+export function branchGeometry(branches, bark, { min = 0, seg: sides = [9, 6, 4] } = {}) {
   const P = [], N = [], T = [], C = [], G = [], I = [];
   const old = new Color(bark), fresh = old.clone().lerp(new Color('#7f8f3e'), 0.45), c = new Color(), n = new Vector3(), bi = new Vector3();
-  for (const { points, level } of branches) {
-    const seg = [9, 6, 4][level], base = P.length / 3, side = sideOf(points[0].d, 0);
+  for (const { points: all, level } of branches) {
+    const thick = all.filter((q) => q.r >= min).length;
+    if (thick < 2) continue;
+    const points = all.slice(0, thick + 1); // radius uchga qarab kamayib boradi
+    const seg = sides[level], base = P.length / 3, side = sideOf(points[0].d, 0);
     let len = 0;
     points.forEach((q, i) => {
       if (i) len += q.p.distanceTo(points[i - 1].p);
@@ -99,19 +117,25 @@ export function branchGeometry(branches, bark) {
   }
   const g = make([['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', C, 3], ['aGrow', G, 2]], I);
   g.computeBoundingSphere();
-  g.boundingSphere.radius += 0.3; // shamol chetga suradi
+  g.boundingSphere.radius += 0.8; // shamol va tegish chetga suradi
   return g;
 }
+
+/** Barg, gul yoki rezavorning joyi, yo'nalishi va o'lchami */
+export function pose(item, target) {
+  Z.copy(item.face).addScaledVector(item.dir, -item.face.dot(item.dir)).normalize();
+  X.crossVectors(item.dir, Z);
+  return target.makeBasis(X, item.dir, Z).scale(S.setScalar(item.size)).setPosition(item.p);
+}
+const X = new Vector3(), Z = new Vector3(), S = new Vector3();
 
 /** Barg yoki gullarni bitta InstancedMesh qiladi */
 export function instanced(geometry, material, items) {
   const g = geometry.clone(), mesh = new InstancedMesh(g, material, items.length);
   const out = new Float32Array(items.length * 3), extra = new Float32Array(items.length * 3);
-  const M = new Matrix4(), X = new Vector3(), Z = new Vector3(), S = new Vector3();
+  const M = new Matrix4();
   items.forEach((l, i) => {
-    Z.copy(l.face).addScaledVector(l.dir, -l.face.dot(l.dir)).normalize();
-    X.crossVectors(l.dir, Z);
-    mesh.setMatrixAt(i, M.makeBasis(X, l.dir, Z).scale(S.setScalar(l.size)).setPosition(l.p));
+    mesh.setMatrixAt(i, pose(l, M));
     mesh.setColorAt(i, l.color);
     l.out.toArray(out, i * 3);
     extra.set([l.ao, l.born, l.phase], i * 3);
@@ -119,6 +143,6 @@ export function instanced(geometry, material, items) {
   g.setAttribute('aOut', new InstancedBufferAttribute(out, 3));
   g.setAttribute('aX', new InstancedBufferAttribute(extra, 3));
   mesh.computeBoundingSphere();
-  mesh.boundingSphere.radius += 0.3;
+  mesh.boundingSphere.radius += 0.8;
   return mesh;
 }

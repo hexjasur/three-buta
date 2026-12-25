@@ -24,12 +24,12 @@
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="3D bush. Drag or use the arrow keys to rotate."></canvas>
-<header><h1>Living bush</h1><p>Drag to rotate. Scroll or pinch to zoom.</p><nav><a href="https://github.com/hexjasur/three-buta">GitHub</a><a href="https://www.npmjs.com/package/three-buta">npm</a></nav></header>
+<header><h1>Living bush</h1><p>Touch the bush. Drag to rotate, scroll or pinch to zoom.</p><nav><a href="https://github.com/hexjasur/three-buta">GitHub</a><a href="https://www.npmjs.com/package/three-buta">npm</a></nav></header>
 <div id="msg" role="status">Growing your bush…</div>
 <section id="panel" aria-label="Bush settings">
   <div class="row" id="kinds">
     <button data-k="green">Green</button><button data-k="dark">Dark</button><button data-k="autumn">Autumn</button><button data-k="bloom">Blooming</button><button data-k="berry">Berry</button>
-    <button id="spin" aria-pressed="true">Rotate</button><button id="sound" aria-pressed="false">Sound</button><button id="fresh">New bush</button>
+    <button id="field" aria-pressed="false">Many bushes</button><button id="spin" aria-pressed="true">Rotate</button><button id="sound" aria-pressed="false">Sound</button><button id="fresh">New bush</button>
   </div>
   <div class="sliders">
     <label for="dens">Leaf density<input id="dens" type="range" min="4" max="34" value="22"></label>

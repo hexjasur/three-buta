@@ -80,5 +80,10 @@ export class Environment extends THREE.Group {
     mix(this.sky.material.uniforms.low.value, '#d8e3d3', '#f3cfa4', low);
   }
 
+  setShadowSize(s) {
+    Object.assign(this.sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
+    this.sun.shadow.camera.updateProjectionMatrix();
+  }
+
   update(delta, wind) { this.#uniforms.uTime.value += delta; this.#uniforms.uWind.value = wind; }
 }

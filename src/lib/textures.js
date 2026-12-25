@@ -13,7 +13,7 @@ function paint(w, h, draw) {
 }
 
 /** Barg tomirlari. Oqish-kulrang: haqiqiy rangni har barg o'zi beradi */
-export const leafTexture = () => paint(256, 512, (g, w, h) => {
+const leafTexture = () => paint(256, 512, (g, w, h) => {
   const r = new RNG(99);
   g.fillStyle = '#d2d2d2'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 1800; i++) {
@@ -30,7 +30,7 @@ export const leafTexture = () => paint(256, 512, (g, w, h) => {
   g.strokeStyle = '#fffff0'; g.lineWidth = 9; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke();
 });
 
-export const barkTexture = () => {
+const barkTexture = () => {
   const t = paint(128, 256, (g, w, h) => {
     const r = new RNG(3);
     g.fillStyle = '#b5b5b5'; g.fillRect(0, 0, w, h);
@@ -44,3 +44,21 @@ export const barkTexture = () => {
   if (t) t.wrapS = t.wrapT = RepeatWrapping;
   return t;
 };
+
+const make = { leaf: leafTexture, bark: barkTexture }, shared = new Map();
+
+/** Hamma butaga bitta tekstura. Oxirgi buta `release` qilganda xotira bo'shaydi. */
+export function shareTexture(name) {
+  if (!shared.has(name)) shared.set(name, { texture: make[name](), users: 0 });
+  const entry = shared.get(name);
+  let held = true;
+  entry.users++;
+  return {
+    texture: entry.texture,
+    release() {
+      if (!held) return;
+      held = false;
+      if (--entry.users === 0) { entry.texture?.dispose(); shared.delete(name); }
+    },
+  };
+}

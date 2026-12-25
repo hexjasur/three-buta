@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Bush } from 'three-buta';
+import { Bush, BushField, presets } from 'three-buta';
 import { Environment } from './environment.js';
 import { Sound } from './sound.js';
 
@@ -31,8 +31,41 @@ function start() {
   const sound = new Sound();
   scene.add(environment, bush);
 
+  // Kursor yoki barmoq butani turtadi
+  const finger = { position: new THREE.Vector3(), radius: 0.24, height: 0.25 };
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(), look = new THREE.Vector3(), hit = new THREE.Vector3();
+  let field = null, inside = false;
+  const point = (e) => { mouse.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2); inside = true; };
+  canvas.addEventListener('pointermove', point);
+  canvas.addEventListener('pointerdown', point);
+  for (const type of ['pointerleave', 'pointerup', 'pointercancel']) canvas.addEventListener(type, (e) => { if (type !== 'pointerup' || e.pointerType === 'touch') inside = false; });
+  const touch = () => {
+    ray.setFromCamera(mouse, camera);
+    // bitta buta: kameraga qaragan tekislik, maydon: yer
+    if (field) plane.set(THREE.Object3D.DEFAULT_UP, -0.3);
+    else plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(look).negate(), orbit.target);
+    const on = inside && ray.ray.intersectPlane(plane, hit);
+    if (on) finger.position.copy(hit).y -= 0.12;
+    (field ?? bush).contacts = on ? [finger] : [];
+  };
+  const toggleField = () => {
+    if (field) { field.dispose(); field = null; } else {
+      const kinds = Object.keys(presets), items = [];
+      for (let i = 0; i < 110; i++) {
+        const r = 4.4 * Math.sqrt((i + 0.5) / 110), a = i * 2.39996;
+        items.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, scale: 0.17 + ((i * 7) % 11) * 0.013, rotation: i * 1.7, kind: i % kinds.length });
+      }
+      field = new BushField({ kinds: kinds.map((preset, i) => ({ preset, seed: 3 + i })), items, distances: [4, 9, 40], wind: bush.wind });
+      scene.add(field);
+    }
+    bush.visible = !field;
+    environment.setShadowSize(field ? 5 : 2.9);
+  };
+
   const sync = () => {
     document.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === state.kind));
+    $('field').setAttribute('aria-pressed', !!field);
+    for (const b of document.querySelectorAll('[data-k],#fresh,#dens,#wide')) b.disabled = !!field;
     $('spin').setAttribute('aria-pressed', state.spin);
     $('sound').setAttribute('aria-pressed', sound.on);
     for (const k of SLIDERS) $(k).value = state[k];
@@ -43,6 +76,7 @@ function start() {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.k) bush.loadPreset(state.kind = b.dataset.k);
+    else if (b.id === 'field') toggleField();
     else if (b.id === 'spin') state.spin = !state.spin;
     else if (b.id === 'sound') sound.toggle();
     else { sound.grow(); bush.set({ seed: state.seed = 1 + Math.floor(Math.random() * 1e6) }); if (!calm) bush.grow(); }
@@ -58,7 +92,7 @@ function start() {
   for (const k of SLIDERS) $(k).addEventListener('input', (e) => {
     state[k] = +e.target.value;
     if (k === 'sun') environment.setSun(state.sun);
-    else if (k === 'wind') bush.wind = state.wind / 35;
+    else if (k === 'wind') { bush.wind = state.wind / 35; if (field) field.wind = bush.wind; }
     else rebuild();
   });
 
@@ -110,7 +144,8 @@ function start() {
     if (raw < 0.25) slow = lerp(slow, raw, 0.06);
     renderer.shadowMap.needsUpdate = frame % 3 === 0; // soya har 3-kadrda
     adapt(++frame);
-    bush.update(dt);
+    touch();
+    if (field) field.update(dt, camera); else bush.update(dt);
     environment.update(dt, bush.wind);
     sound.update(dt, bush.wind);
     orbit.update(dt);

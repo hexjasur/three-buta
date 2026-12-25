@@ -1,5 +1,9 @@
+import { detailOf } from './detail.js';
+import { presets } from './presets.js';
+
 export const defaultOptions = {
   seed: 7,
+  detail: 'high',   // high, medium, low, tiny: shakli bir xil, uchburchagi kamroq
   stems: 14,        // yerdan chiqadigan poyalar soni
   height: 1,        // balandlik ko'paytmasi (1 = taxminan 2 birlik)
   width: 1,         // poyalar qanchalik yonga yoyiladi
@@ -14,7 +18,7 @@ export const defaultOptions = {
   },
   flowers: { count: 0, size: 1, color: '#e58bb4' },
   berries: { count: 0, size: 1, color: '#c4101c' },
-  litter: { count: 60, radius: 1.7 }, // yerga to'kilgan barglar
+  litter: { count: 60, radius: 1.7, ground: null }, // yerga to'kilgan barglar. ground: (x, z) => y, buta koordinatasida
 };
 
 const plain = (v) => v !== null && typeof v === 'object' && v.constructor === Object;
@@ -30,4 +34,18 @@ export function merge(target, source = {}, path = '') {
     } else target[k] = v;
   }
   return target;
+}
+
+export function applyPreset(target, name) {
+  if (!Object.hasOwn(presets, name)) throw new Error(`three-buta: unknown preset "${name}". Available: ${Object.keys(presets).join(', ')}`);
+  return merge(target, presets[name]);
+}
+
+/** Standart sozlamalar + preset + foydalanuvchi sozlamalari */
+export function resolveOptions({ preset, ...options } = {}) {
+  const o = structuredClone(defaultOptions);
+  if (preset) applyPreset(o, preset);
+  merge(o, options);
+  detailOf(o.detail);
+  return o;
 }

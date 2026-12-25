@@ -1,6 +1,6 @@
 {
   "name": "three-buta",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Procedural 3D bush generator for Three.js: real leaves, wind, growth, flowers and berries",
   "author": "Jasurbek Haydarov",
   "license": "MIT",

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Bush, defaultOptions, presets } from '../src/lib/index.js';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { Bush, BushField, defaultOptions, presets } from '../src/lib/index.js';
 
 const small = { stems: 3, leaves: { density: 5 } };
 const shape = (b) => Array.from(b.getObjectByName('leaves').instanceMatrix.array);
@@ -64,4 +65,64 @@ test("grow() update bilan 1 gacha boradi; foydalanuvchi qo'shgan obyekt saqlanad
   b.add(extra); b.generate();
   assert.ok(b.children.includes(extra));
   b.dispose();
+});
+
+test('detail: shakli bir xil, uchburchagi kamayadi, noto\'g\'ri nom xato beradi', () => {
+  const list = ['high', 'medium', 'low', 'tiny'].map((detail) => new Bush({ detail, litter: { count: 0 } }));
+  const counts = list.map((b) => b.triangleCount);
+  assert.ok(counts[0] > counts[1] * 5 && counts[1] > counts[2] * 4 && counts[2] > counts[3] * 2, counts.join());
+  const height = (b) => { const g = b.bake(); g.computeBoundingBox(); return g.boundingBox.max.y; };
+  for (const b of list) assert.ok(Math.abs(height(b) - height(list[0])) < 0.35, b.options.detail);
+  assert.throws(() => new Bush({ detail: 'ultra' }), /high, medium, low, tiny/);
+});
+
+test('bake() bitta to\'g\'ri geometriya beradi', () => {
+  const b = new Bush({ ...small, preset: 'berry' }), g = b.bake('medium');
+  const n = g.attributes.position.count;
+  for (const [name, a] of Object.entries(g.attributes)) { assert.equal(a.count, n, name); assert.ok(a.array.every(Number.isFinite), name); }
+  assert.ok(Math.max(...g.index.array) < n);
+});
+
+test('tegish: turtilgan tomonga egiladi, keyin joyiga qaytadi, hech narsa tegmasa qimirlamaydi', () => {
+  const b = new Bush(small), bend = () => b.getObjectByName('branches').material;
+  const c = { position: new Vector3(-3, 0, 0) }, shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+  bend().onBeforeCompile(shader);
+  const u = shader.uniforms.uBend.value;
+  b.contacts = [c];
+  b.update(1 / 60); assert.equal(u.x, 0);
+  for (let i = 0; i < 60; i++) { c.position.x += 0.05; b.update(1 / 60); }
+  assert.ok(u.x > 0.1, `x: ${u.x}`);
+  assert.ok(Math.abs(u.y) < 0.02);
+  assert.ok(u.z > 0.5, "harakatda titraydi");
+  assert.equal(shader.uniforms.uTouch.value[0].w, 0.35);
+  b.contacts = [];
+  for (let i = 0; i < 400; i++) b.update(1 / 60);
+  assert.equal(u.length(), 0);
+  b.contacts = [c]; c.position.set(0, 50, 0); b.update(1 / 60); b.update(1 / 60);
+  assert.equal(u.length(), 0, 'baland turgan narsa tegmaydi');
+});
+
+test('BushField: uzoqligiga qarab daraja tanlaydi, onTouch chaqiradi, xatolarni aytadi', () => {
+  const touched = [], field = new BushField({
+    kinds: [{ preset: 'green', stems: 3 }, { preset: 'berry', stems: 3 }], distances: [10, 20, 40],
+    items: [{ x: 0, z: -5 }, { x: 0, z: -15, kind: 1 }, { x: 0, z: -30 }, { x: 0, z: -90 }, { x: 0, z: 60 }],
+    onTouch: (item, contact, speed) => touched.push([item.z, speed]),
+  });
+  const camera = new PerspectiveCamera(50, 1, 0.1, 200), drawn = () => field.children.filter((m) => m.count).map((m) => `${m.name}:${m.count}`).sort();
+  field.update(0.016, camera);
+  assert.equal(field.bushCount, 5);
+  assert.deepEqual(drawn(), ['low:1', 'medium:1', 'tiny:1']);
+  const c = { position: new Vector3(-0.5, 0, -5) };
+  field.contacts = [c]; field.update(0.016, camera);
+  c.position.x += 0.05; field.update(0.016, camera);
+  assert.deepEqual(touched.map((t) => t[0]), [-5]);
+  assert.ok(Math.abs(touched[0][1] - 3.125) < 0.01);
+  assert.throws(() => new BushField({ item: [] }), /item/);
+  assert.throws(() => field.place([{ x: 0, z: 0, kind: 9 }]), /kind 9/);
+  field.dispose();
+});
+
+test('to\'kilgan barglar qiyalikka yotadi', () => {
+  const b = new Bush({ ...small, litter: { count: 40, ground: (x) => x * 0.5 } }), a = b.getObjectByName('litter').instanceMatrix.array;
+  for (let i = 0; i < 40; i++) assert.ok(Math.abs(a[i * 16 + 13] - a[i * 16 + 12] * 0.5) < 0.04);
 });

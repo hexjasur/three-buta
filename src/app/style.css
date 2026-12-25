@@ -11,7 +11,8 @@ header p{margin:4px 0 0}
 #panel{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(880px,calc(100% - 24px));background:var(--paper);border-radius:14px;padding:12px 16px;box-shadow:0 8px 30px #16240f38}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 button{font:inherit;font-weight:700;min-height:44px;padding:0 15px;border:0;border-radius:9px;background:#e2e8d0;color:var(--ink);cursor:pointer}
-button:hover{background:#d3dcba}
+button:disabled,input:disabled{opacity:.45;cursor:default}
+button:hover:enabled{background:#d3dcba}
 button[aria-pressed=true]{background:var(--leaf);color:#fff}
 #fresh{margin-left:auto;background:var(--ink);color:#fff}
 #fresh:hover{background:#2c421f}

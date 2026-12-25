@@ -1,44 +1,40 @@
-import { Group, Mesh } from 'three';
-import { placeFoliage } from './foliage.js';
+import { Group, Mesh, Vector3 } from 'three';
+import { bakeGeometry } from './bake.js';
+import { Contacts, createBend, swing } from './contacts.js';
+import { detailOf, plantBush, thin } from './detail.js';
 import { berryGeometry, branchGeometry, flowerGeometry, instanced, leafGeometry } from './geometry.js';
 import { createMaterials } from './materials.js';
-import { defaultOptions, merge } from './options.js';
-import { presets } from './presets.js';
-import { RNG } from './rng.js';
-import { growSkeleton } from './skeleton.js';
+import { applyPreset, merge, resolveOptions } from './options.js';
 
 export class Bush extends Group {
-  #uniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uGrow: { value: 1 } };
-  #materials = createMaterials(this.#uniforms);
+  #uniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uGrow: { value: 1 }, uBend: { value: new Vector3() } };
+  #contacts = new Contacts();
+  #bend = createBend();
+  #size = { radius: 1, height: 2 };
+  #materials = createMaterials({ ...this.#uniforms, ...this.#contacts.uniforms });
   #growRate = 0;
 
   /** @param {object} [options] Sozlamalar va ixtiyoriy `preset` nomi */
-  constructor({ preset, ...options } = {}) {
+  constructor(options = {}) {
     super();
     this.name = 'Bush';
-    this.options = structuredClone(defaultOptions);
-    if (preset) this.#applyPreset(preset);
-    merge(this.options, options);
+    this.options = resolveOptions(options);
     this.generate();
-  }
-
-  #applyPreset(name) {
-    if (!Object.hasOwn(presets, name)) throw new Error(`three-buta: unknown preset "${name}". Available: ${Object.keys(presets).join(', ')}`);
-    merge(this.options, presets[name]);
   }
 
   /** Sozlamalarni o'zgartirib, butani qayta quradi */
   set(options) { merge(this.options, options); return this.generate(); }
 
   /** Tayyor ko'rinishni qo'llaydi; seed va o'lchamlar saqlanadi */
-  loadPreset(name) { this.#applyPreset(name); return this.generate(); }
+  loadPreset(name) { applyPreset(this.options, name); return this.generate(); }
 
   /** `options` ni qo'lda o'zgartirgandan keyin chaqiriladi */
   generate() {
+    const o = this.options, m = this.#materials, q = detailOf(o.detail), plant = plantBush(o);
+    const { branches, fallen } = plant;
+    const leaves = thin(plant.leaves, q.leaves), flowers = thin(plant.flowers, q.flowers), berries = thin(plant.berries, q.berries);
     this.#clear();
-    const o = this.options, m = this.#materials, rng = new RNG(o.seed * 7919 + 13);
-    const { branches, twigs } = growSkeleton(rng, o);
-    const { leaves, flowers, berries, fallen } = placeFoliage(rng, twigs, o);
+    this.#size = { radius: plant.radius, height: plant.height };
 
     const add = (mesh, name, depth) => {
       mesh.name = name;
@@ -46,11 +42,11 @@ export class Bush extends Group {
       mesh.customDepthMaterial = depth;
       this.add(mesh);
     };
-    add(new Mesh(branchGeometry(branches, o.bark), m.bark), 'branches', m.barkDepth);
-    const leaf = leafGeometry(), flower = flowerGeometry();
+    add(new Mesh(branchGeometry(branches, o.bark, q), m.bark), 'branches', m.barkDepth);
+    const leaf = leafGeometry(q.leaf), flower = flowerGeometry();
     if (leaves.length) add(instanced(leaf, m.leaf, leaves), 'leaves', m.leafDepth);
     if (flowers.length) add(instanced(flower, m.flower, flowers), 'flowers', m.leafDepth);
-    if (berries.length) add(instanced(berryGeometry(), m.berry, berries), 'berries', m.leafDepth);
+    if (berries.length) add(instanced(berryGeometry(...q.berry), m.berry, berries), 'berries', m.leafDepth);
     if (fallen.length) add(instanced(leaf, m.leaf, fallen), 'litter', m.leafDepth);
     this.wind = o.wind;
     return this;
@@ -59,11 +55,30 @@ export class Bush extends Group {
   /** Har kadrda chaqiriladi. @param {number} delta soniyada */
   update(delta) {
     this.#uniforms.uTime.value += delta;
+    this.#touch(delta);
     if (this.#growRate) {
       this.growth += delta * this.#growRate;
       if (this.growth >= 1) this.#growRate = 0;
     }
   }
+
+  #touch(delta) {
+    this.updateWorldMatrix(true, false);
+    at.setFromMatrixPosition(this.matrixWorld);
+    const active = this.#contacts.update(delta, at), size = this.matrixWorld.getMaxScaleOnAxis(), b = this.#bend;
+    swing(b, delta, at, this.#size.radius * size, this.#size.height * size, active);
+    this.#uniforms.uBend.value.set(b.x, b.z, b.shake);
+  }
+
+  /**
+   * Butaga tegadigan narsalar: [{ position: Vector3, radius, height }], dunyo koordinatasida.
+   * Joyi har `update` da o'qiladi, shuning uchun ro'yxatni bir marta berish yetarli.
+   */
+  get contacts() { return this.#contacts.list; }
+  set contacts(list) { this.#contacts.list = list; }
+
+  /** Butani bitta BufferGeometry qiladi (yerdagi barglarsiz): o'zingizning InstancedMesh yoki LOD uchun */
+  bake(detail = this.options.detail) { return bakeGeometry(plantBush(this.options), this.options, detail); }
 
   /** Yerdan o'sib chiqish animatsiyasi; `update` chaqirilib turishi kerak */
   grow(seconds = 3.2) { this.growth = 0; this.#growRate = 1 / seconds; return this; }
@@ -94,3 +109,5 @@ export class Bush extends Group {
   /** Videokarta xotirasini bo'shatadi */
   dispose() { this.#clear(); this.#materials.dispose(); this.removeFromParent(); }
 }
+
+const at = new Vector3();

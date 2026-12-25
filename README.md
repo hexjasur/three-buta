@@ -19,9 +19,11 @@
 
 - **Real leaves.** Every leaf is folded 3D geometry, not a flat picture on a card, so close-ups hold up.
 - **Alive.** Wind bends branches and flutters leaves on the GPU. `grow()` raises the bush out of the ground.
+- **Reacts to touch.** Give it a player or a ball: branches part around it and spring back.
+- **Scales up.** `BushField` draws hundreds of bushes with instancing and levels of detail.
 - **Repeatable.** The same seed always gives the same bush.
 - **Nothing to download.** No models and no image files; bark and leaf textures are drawn in code.
-- **Small.** About 8 KB gzipped, with Three.js as the only peer dependency.
+- **Small.** About 13 KB gzipped, with Three.js as the only peer dependency.
 - **Typed.** TypeScript definitions included.
 
 *Buta* is the Uzbek word for bush.
@@ -111,6 +113,35 @@ bush.update(delta);
 
 </details>
 
+## Touch
+
+```js
+bush.contacts = [{ position: player.position, radius: 0.35, height: 1.7 }];
+```
+
+Set it once. `position` is the lowest point of the thing in world space, and `update()` reads it every frame. The nearest four contacts part the leaves.
+
+## Many bushes
+
+```js
+import { BushField } from 'three-buta';
+
+const field = new BushField({
+  kinds: [{ preset: 'green', seed: 1 }, { preset: 'berry', seed: 2 }],
+  items: [{ x: 0, y: 0, z: 0, scale: 0.8, rotation: 1, kind: 0 }, { x: 4, y: 0.2, z: 1, kind: 1 }],
+  distances: [12, 34, 110], // where medium, low and tiny detail end
+});
+scene.add(field);
+field.contacts = [{ position: player.position }];
+
+// in your render loop
+field.update(delta, camera, player.position);
+```
+
+Each kind is grown once and shared by all its copies. `onTouch(item, contact, speed)` tells you when something moves through a bush, `extend(shader)` lets you add your own effects such as snow, and `place(items)` replaces the bushes. Field bushes have no `grow()` animation or litter.
+
+To build your own system, `bush.bake('low')` returns one bush as a single `BufferGeometry`.
+
 ## Options
 
 Pass any of these to `new Bush({ ... })` or `bush.set({ ... })`.
@@ -119,6 +150,7 @@ Pass any of these to `new Bush({ ... })` or `bush.set({ ... })`.
 |---|---|---|
 | `preset` | – | `green`, `bloom`, `berry`, `autumn` or `dark` (constructor only) |
 | `seed` | `7` | Shape of the bush |
+| `detail` | `high` | `high`, `medium`, `low` or `tiny`: same shape, about 440k, 41k, 6k or 1.5k triangles |
 | `stems` | `14` | Stems rising from the ground |
 | `height`, `width` | `1` | Stem length and outward lean |
 | `wind` | `1` | Wind strength, `0` is still |
@@ -126,7 +158,7 @@ Pass any of these to `new Bush({ ... })` or `bush.set({ ... })`.
 | `leaves` | | `density`, `size`, `inner`, `outer`, `young` |
 | `flowers` | | `count` (maximum), `size`, `color` |
 | `berries` | | `count` (maximum), `size`, `color` |
-| `litter` | | Fallen leaves: `count`, `radius` |
+| `litter` | | Fallen leaves: `count`, `radius`, and `ground: (x, z) => y` to lay them on a slope |
 
 Mix them freely, for example an autumn bush with purple berries:
 
@@ -142,6 +174,8 @@ new Bush({ preset: 'autumn', berries: { count: 200, color: '#5b2a86' } });
 | `bush.grow(seconds = 3.2)` | Play the growth animation |
 | `bush.growth` | Set growth yourself, from `0` to `1` |
 | `bush.wind` | Change wind immediately, without a rebuild |
+| `bush.contacts` | What touches the bush |
+| `bush.bake(detail)` | The bush as one geometry |
 | `bush.set(options)` | Merge options and rebuild |
 | `bush.loadPreset(name)` | New look, same seed and size |
 | `bush.leafCount`, `bush.triangleCount` | What the bush costs |
@@ -153,7 +187,7 @@ new Bush({ preset: 'autumn', berries: { count: 200, color: '#5b2a86' } });
 
 - Needs Three.js r180 or newer and `WebGLRenderer`. `WebGPURenderer` does not support the shader hooks used here.
 - Light glowing through leaves uses the scene's first `DirectionalLight`.
-- A default bush has roughly 19,000 leaves and 440,000 triangles in a handful of draw calls. For many bushes, lower `stems` and `leaves.density`.
+- A default bush has roughly 19,000 leaves and 440,000 triangles in a handful of draw calls. Use a lower `detail` for bushes further away and `BushField` for many. All bushes share their textures.
 
 ## Development
 

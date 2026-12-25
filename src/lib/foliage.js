@@ -1,4 +1,4 @@
-import { Color, MathUtils, Vector3 } from 'three';
+import { Color, MathUtils, Quaternion, Vector3 } from 'three';
 import { GOLDEN, UP, sideOf } from './skeleton.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -60,10 +60,18 @@ export function placeFoliage(rng, twigs, options) {
   const dry = new Color('#7a4a1e');
   for (let i = 0; i < litter.count; i++) {
     const a = rng.range(0, 6.28), r = litter.radius * Math.sqrt(rng.next());
+    const p = new Vector3(Math.cos(a) * r, rng.range(0.012, 0.03), Math.sin(a) * r);
+    const dir = new Vector3(rng.range(-1, 1), rng.range(-0.12, 0.12), rng.range(-1, 1)).normalize();
+    const face = new Vector3(rng.range(-0.3, 0.3), 1, rng.range(-0.3, 0.3));
+    let out = UP;
+    if (litter.ground) { // barg yer qiyaligiga yotadi
+      const y = litter.ground(p.x, p.z), e = 0.05;
+      out = new Vector3(y - litter.ground(p.x + e, p.z), e, y - litter.ground(p.x, p.z + e)).normalize();
+      const tilt = new Quaternion().setFromUnitVectors(UP, out);
+      p.y += y; dir.applyQuaternion(tilt); face.applyQuaternion(tilt);
+    }
     fallen.push({
-      p: new Vector3(Math.cos(a) * r, rng.range(0.012, 0.03), Math.sin(a) * r),
-      dir: new Vector3(rng.range(-1, 1), rng.range(-0.12, 0.12), rng.range(-1, 1)).normalize(),
-      face: new Vector3(rng.range(-0.3, 0.3), 1, rng.range(-0.3, 0.3)), out: UP,
+      p, dir, face, out,
       color: young.clone().lerp(dry, rng.range(0.35, 0.9)), ao: 0.8, born: -1, phase: 0, size: rng.range(0.07, 0.11) * L.size,
     });
   }
@@ -90,5 +98,5 @@ export function placeFoliage(rng, twigs, options) {
       }
     }
   }
-  return { leaves, flowers, berries, fallen };
+  return { leaves, flowers, berries, fallen, radius: rx, height: core.y + ry };
 }

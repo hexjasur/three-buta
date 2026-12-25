@@ -1,10 +1,23 @@
-import type { ColorRepresentation, Group } from 'three';
+import type { BufferGeometry, Camera, ColorRepresentation, Group, Vector3 } from 'three';
 
 export type PresetName = 'green' | 'dark' | 'autumn' | 'bloom' | 'berry';
+
+/** Same shape at every level; roughly 440k, 41k, 6k and 1.5k triangles for a default bush */
+export type Detail = 'high' | 'medium' | 'low' | 'tiny';
+
+/** Something that pushes a bush. `position` is its lowest point in world space and is read on every update. */
+export interface Contact {
+  position: Vector3;
+  /** Default 0.35 */
+  radius?: number;
+  /** Default 1.7 */
+  height?: number;
+}
 
 export interface BushOptions {
   /** Same seed, same bush */
   seed: number;
+  detail: Detail;
   /** Number of stems rising from the ground */
   stems: number;
   /** Stem length multiplier; 1 is roughly 2 units tall */
@@ -27,7 +40,12 @@ export interface BushOptions {
   /** `count` is a maximum */
   berries: { count: number; size: number; color: ColorRepresentation };
   /** Fallen leaves on the ground */
-  litter: { count: number; radius: number };
+  litter: {
+    count: number;
+    radius: number;
+    /** Ground height at a point, in the bush's own coordinates, so leaves lie on slopes */
+    ground: ((x: number, z: number) => number) | null;
+  };
 }
 
 export type PartialBushOptions = {
@@ -45,6 +63,8 @@ export declare class Bush extends Group {
   growth: number;
   /** Changes immediately, without rebuilding */
   wind: number;
+  /** What touches the bush; set once, positions are read live. The nearest four are drawn. */
+  contacts: Contact[];
   readonly leafCount: number;
   readonly triangleCount: number;
   /** Merge options and rebuild */
@@ -57,5 +77,54 @@ export declare class Bush extends Group {
   update(delta: number): void;
   /** Play the growth animation */
   grow(seconds?: number): this;
+  /** The whole bush without litter as one geometry, for your own instancing or LOD */
+  bake(detail?: Detail): BufferGeometry;
+  dispose(): void;
+}
+
+export interface FieldItem {
+  x: number;
+  y?: number;
+  z: number;
+  scale?: number;
+  /** Radians around the vertical axis */
+  rotation?: number;
+  /** Index into `kinds` */
+  kind?: number;
+  /** Multiplies the leaf colours */
+  color?: ColorRepresentation;
+}
+
+export interface BushFieldOptions {
+  /** Options of each kind of bush; `detail` and `litter` are ignored */
+  kinds?: (PartialBushOptions & { preset?: PresetName })[];
+  items?: FieldItem[];
+  /** Levels of detail, nearest first */
+  details?: Detail[];
+  /** How far each level reaches; same length as `details` */
+  distances?: number[];
+  wind?: number;
+  shadow?: boolean;
+  shadowDistance?: number;
+  /** Patch the shader further, for example with snow. Runs in onBeforeCompile. */
+  extend?: ((shader: any) => void) | null;
+  /** Called every update while something moves through a bush */
+  onTouch?: ((item: FieldItem, contact: Contact, speed: number) => void) | null;
+}
+
+export declare class BushField extends Group {
+  constructor(options?: BushFieldOptions);
+  contacts: Contact[];
+  distances: number[];
+  shadow: boolean;
+  shadowDistance: number;
+  onTouch: BushFieldOptions['onTouch'];
+  wind: number;
+  readonly bushCount: number;
+  /** Triangles drawn after the last update, without shadows */
+  readonly triangleCount: number;
+  place(items: FieldItem[]): this;
+  /** Call every frame. Shadows are cast around `focus`, by default the camera. */
+  update(delta: number, camera: Camera, focus?: Vector3): void;
   dispose(): void;
 }
