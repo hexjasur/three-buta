@@ -4,6 +4,8 @@ Procedural 3D bushes for [Three.js](https://threejs.org). Every leaf is real fol
 
 *Buta* is Uzbek for bush.
 
+**[Live demo](https://hexjasur.github.io/three-buta/)**
+
 ```sh
 npm install three-buta three
 ```
