@@ -1,0 +1,72 @@
+import { DoubleSide, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, ShaderChunk } from 'three';
+import { barkTexture, leafTexture } from './textures.js';
+
+const HEAD = /* glsl */ `
+uniform float uTime,uWind,uGrow;
+vec3 butaSway(vec3 p){
+  float k=uWind*p.y*p.y*.03*(.65+.35*sin(uTime*.45+p.x*.6));
+  return k*vec3(sin(uTime*1.3+p.x*1.1+p.z*.6)+.4*sin(uTime*2.9+p.z*2.4),-.12*sin(uTime*2.1+p.x*2.),.7*cos(uTime*1.1+p.z*1.2)+.3*sin(uTime*2.5+p.x*2.2));
+}`;
+
+const VERTEX = {
+  branch: { declare: 'attribute vec2 aGrow;', body: /* glsl */ `
+    transformed-=normal*aGrow.y*(1.-smoothstep(aGrow.x,aGrow.x+.16,uGrow*1.2));
+    transformed+=butaSway(transformed);` },
+  leaf: { declare: 'attribute vec3 aOut;attribute vec3 aX;varying float vButaAO;', body: /* glsl */ `
+    vButaAO=aX.x;
+    float flutter=uWind*position.y;
+    transformed.z+=flutter*.16*sin(uTime*(4.+aX.z*3.)+aX.z*40.);
+    transformed.x+=flutter*.09*sin(uTime*(3.1+aX.z*2.)+aX.z*70.);
+    transformed*=smoothstep(aX.y,aX.y+.16,uGrow*1.2);
+    mat3 butaRot=mat3(instanceMatrix);
+    transformed+=transpose(butaRot)*butaSway(instanceMatrix[3].xyz)/dot(butaRot[0],butaRot[0]);` },
+};
+
+// Bargdan o'tgan quyosh nuri va toj ichidagi soya
+const LEAF_LIGHT = /* glsl */ `#include <lights_fragment_end>
+  #if NUM_DIR_LIGHTS > 0
+    vec3 butaSun=directionalLights[0].direction;
+    float butaGlow=.32*saturate(dot(-normal,butaSun))+.85*pow(saturate(dot(-normalize(vViewPosition),butaSun)),3.);
+    reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.1,1.15,.6)*directionalLights[0].color*butaGlow*vButaAO*vButaAO*.3;
+  #endif
+  reflectedLight.directDiffuse*=mix(.45,1.,vButaAO);
+  reflectedLight.indirectDiffuse*=vButaAO;
+  reflectedLight.directSpecular*=vButaAO;`;
+
+// Normalni toj shakliga yaqinlashtirish: buta yumaloq hajmdek yoritiladi
+const LEAF_NORMAL = /* glsl */ `#include <defaultnormal_vertex>
+  vec3 butaOut=normalize(normalMatrix*aOut);
+  vec3 butaN=normalize(transformedNormal);
+  if(dot(butaN,butaOut)<0.)butaN=-butaN;
+  transformedNormal=normalize(mix(butaN,butaOut,.38));`;
+
+function patch(material, kind, lit, uniforms) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', `${HEAD}${VERTEX[kind].declare}\nvoid main() {`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX[kind].body}`);
+    if (!lit || kind !== 'leaf') return;
+    shader.vertexShader = shader.vertexShader.replace('#include <defaultnormal_vertex>', LEAF_NORMAL);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'varying float vButaAO;\nvoid main() {')
+      .replace('#include <normal_fragment_begin>', ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
+      .replace('#include <lights_fragment_end>', LEAF_LIGHT);
+  };
+  material.customProgramCacheKey = () => `three-buta-${kind}-${lit}`;
+  return material;
+}
+
+/** Har buta o'z materialiga ega: shamol va o'sishi mustaqil */
+export function createMaterials(uniforms) {
+  const leafMap = leafTexture(), barkMap = barkTexture();
+  const depth = (kind) => patch(new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), kind, false, uniforms);
+  const m = {
+    leaf: patch(new MeshStandardMaterial({ name: 'buta-leaf', map: leafMap, side: DoubleSide, roughness: 0.52 }), 'leaf', true, uniforms),
+    flower: patch(new MeshStandardMaterial({ name: 'buta-flower', side: DoubleSide, roughness: 0.7, vertexColors: true }), 'leaf', true, uniforms),
+    bark: patch(new MeshStandardMaterial({ name: 'buta-bark', map: barkMap, bumpMap: barkMap, bumpScale: 2.5, roughness: 0.95, vertexColors: true }), 'branch', true, uniforms),
+    leafDepth: depth('leaf'),
+    barkDepth: depth('branch'),
+  };
+  return { ...m, dispose() { for (const x of Object.values(m)) x.dispose(); leafMap?.dispose(); barkMap?.dispose(); } };
+}

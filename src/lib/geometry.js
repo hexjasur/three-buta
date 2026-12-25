@@ -1,0 +1,97 @@
+import {
+  BufferGeometry, Color, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, Vector3,
+} from 'three';
+import { sideOf } from './skeleton.js';
+
+const { clamp, lerp } = MathUtils;
+
+function make(attributes, index) {
+  const g = new BufferGeometry();
+  for (const [name, array, size] of attributes) g.setAttribute(name, new Float32BufferAttribute(array, size));
+  g.setIndex(index);
+  return g;
+}
+
+/** Hajmli barg: o'rtasidan buklangan, uchi egilgan. Qator: [uzunlik bo'yicha joyi, yarim eni] */
+export function leafGeometry() {
+  const rows = [[0, 0.012], [0.16, 0.014], [0.34, 0.245], [0.58, 0.262], [0.83, 0.115], [1, 0.002]];
+  const p = [], uv = [], ix = [], span = 0.262;
+  for (const [t, w] of rows) for (const s of [-1, 0, 1]) {
+    p.push(s * w, t, Math.abs(s) * w * 0.38 - 0.24 * t * t);
+    uv.push(0.5 + (s * w * 0.5) / span, t);
+  }
+  for (let i = 0; i < rows.length - 1; i++) for (const k of [0, 1]) {
+    const a = i * 3 + k;
+    ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3);
+  }
+  const g = make([['position', p, 3], ['uv', uv, 2]], ix);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Besh gulbargli gul, markazi to'qroq */
+export function flowerGeometry() {
+  const petal = [[0.03, 0, 0, 0], [0.28, -0.17, 0.1, 0.7], [0.28, 0.17, 0.1, 0.7], [0.5, -0.2, 0.13, 1], [0.5, 0.2, 0.13, 1], [0.6, 0, 0.08, 1]];
+  const p = [], c = [], ix = [];
+  for (let k = 0; k < 5; k++) {
+    const a = (k * Math.PI * 2) / 5, b = p.length / 3;
+    for (const [r, w, z, t] of petal) {
+      p.push(Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w, z);
+      c.push(1, lerp(0.62, 1, t), lerp(0.3, 1, t));
+    }
+    ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4, b + 3, b + 5, b + 4);
+  }
+  const g = make([['position', p, 3], ['color', c, 3]], ix);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Hamma shoxlar bitta geometriyada: bitta draw call */
+export function branchGeometry(branches, bark) {
+  const P = [], N = [], T = [], C = [], G = [], I = [];
+  const old = new Color(bark), fresh = old.clone().lerp(new Color('#7f8f3e'), 0.45), c = new Color(), n = new Vector3(), bi = new Vector3();
+  for (const { points, level } of branches) {
+    const seg = [9, 6, 4][level], base = P.length / 3, side = sideOf(points[0].d, 0);
+    let len = 0;
+    points.forEach((q, i) => {
+      if (i) len += q.p.distanceTo(points[i - 1].p);
+      side.addScaledVector(q.d, -side.dot(q.d)).normalize();
+      bi.crossVectors(q.d, side);
+      c.copy(old).lerp(fresh, level / 2).multiplyScalar(2.3 * lerp(0.6, 1, clamp(q.p.y / 0.5, 0, 1)));
+      for (let j = 0; j <= seg; j++) {
+        const a = (j / seg) * Math.PI * 2;
+        n.copy(side).multiplyScalar(Math.cos(a)).addScaledVector(bi, Math.sin(a));
+        P.push(q.p.x + n.x * q.r, q.p.y + n.y * q.r, q.p.z + n.z * q.r);
+        N.push(n.x, n.y, n.z); T.push(j / seg, len * 5); C.push(c.r, c.g, c.b); G.push(q.t, q.r);
+      }
+      if (i) for (let j = 0; j < seg; j++) {
+        const b = base + i * (seg + 1) + j, a = b - seg - 1;
+        I.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    });
+  }
+  const g = make([['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', C, 3], ['aGrow', G, 2]], I);
+  g.computeBoundingSphere();
+  g.boundingSphere.radius += 0.3; // shamol chetga suradi
+  return g;
+}
+
+/** Barg yoki gullarni bitta InstancedMesh qiladi */
+export function instanced(geometry, material, items) {
+  const g = geometry.clone(), mesh = new InstancedMesh(g, material, items.length);
+  const out = new Float32Array(items.length * 3), extra = new Float32Array(items.length * 3);
+  const M = new Matrix4(), X = new Vector3(), Z = new Vector3(), S = new Vector3();
+  items.forEach((l, i) => {
+    Z.copy(l.face).addScaledVector(l.dir, -l.face.dot(l.dir)).normalize();
+    X.crossVectors(l.dir, Z);
+    mesh.setMatrixAt(i, M.makeBasis(X, l.dir, Z).scale(S.setScalar(l.size)).setPosition(l.p));
+    mesh.setColorAt(i, l.color);
+    l.out.toArray(out, i * 3);
+    extra.set([l.ao, l.born, l.phase], i * 3);
+  });
+  g.setAttribute('aOut', new InstancedBufferAttribute(out, 3));
+  g.setAttribute('aX', new InstancedBufferAttribute(extra, 3));
+  mesh.computeBoundingSphere();
+  mesh.boundingSphere.radius += 0.3;
+  return mesh;
+}

@@ -1,0 +1,55 @@
+{
+  "name": "three-buta",
+  "version": "0.1.0",
+  "description": "Procedural 3D bushes for Three.js: real leaf geometry, wind, growth and flowers",
+  "author": "Jasurbek Haydarov",
+  "license": "MIT",
+  "type": "module",
+  "main": "./build/three-buta.js",
+  "module": "./build/three-buta.js",
+  "types": "./build/three-buta.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/three-buta.d.ts",
+      "default": "./build/three-buta.js"
+    }
+  },
+  "files": [
+    "build"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:lib && npm run build:app",
+    "build:lib": "vite build --config vite.lib.config.js",
+    "build:app": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "prepublishOnly": "npm test && npm run build:lib"
+  },
+  "keywords": [
+    "three",
+    "threejs",
+    "procedural",
+    "bush",
+    "shrub",
+    "plant",
+    "vegetation",
+    "buta"
+  ],
+  "peerDependencies": {
+    "three": ">=0.180.0"
+  },
+  "devDependencies": {
+    "three": "^0.188.0",
+    "vite": "^8.4.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hexjasur/three-buta.git"
+  },
+  "homepage": "https://github.com/hexjasur/three-buta#readme",
+  "bugs": {
+    "url": "https://github.com/hexjasur/three-buta/issues"
+  }
+}

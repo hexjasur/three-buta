@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>three-buta: living 3D bushes</title>
+<meta name="description" content="Grow, spin and restyle procedural 3D bushes in your browser. Built with Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D bush. Drag or use the arrow keys to rotate."></canvas>
+<header><h1>Living bush</h1><p>Drag to rotate. Scroll or pinch to zoom.</p></header>
+<div id="msg" role="status">Growing your bush…</div>
+<section id="panel" aria-label="Bush settings">
+  <div class="row" id="kinds">
+    <button data-k="green">Green</button><button data-k="dark">Dark</button><button data-k="autumn">Autumn</button><button data-k="bloom">Blooming</button>
+    <button id="spin" aria-pressed="true">Rotate</button><button id="sound" aria-pressed="false">Sound</button><button id="fresh">New bush</button>
+  </div>
+  <div class="sliders">
+    <label for="dens">Leaf density<input id="dens" type="range" min="4" max="34" value="22"></label>
+    <label for="wide">Width<input id="wide" type="range" min="50" max="150" value="100"></label>
+    <label for="wind">Wind<input id="wind" type="range" min="0" max="100" value="35"></label>
+    <label for="sun">Sun height<input id="sun" type="range" min="10" max="75" value="42"></label>
+  </div>
+</section>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
