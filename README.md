@@ -59,6 +59,15 @@ npm test
 npm run build      # library to build/, demo to dist/
 ```
 
+### Releasing
+
+```sh
+npm version patch   # or minor / major
+git push --follow-tags
+```
+
+GitHub Actions then publishes the new version to npm and opens a GitHub release.
+
 ## Credits
 
 The idea of growing plants from sections and recursive branches was inspired by [ez-tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck. The code here is written independently.

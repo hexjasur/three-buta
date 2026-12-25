@@ -1,0 +1,80 @@
+name: Release
+
+# package.json'dagi versiya oshirilib main'ga yuklansa: npm'ga chiqaradi va GitHub Release ochadi.
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.npm.outputs.version }}
+      publish: ${{ steps.npm.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare package.json with npm
+        id: npm
+        run: |
+          set -euo pipefail
+          name="$(jq -r .name package.json)"
+          version="$(jq -r .version package.json)"
+          status() { curl -sS --retry 3 -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$1"; }
+          package="$(status "$name")"
+          release="$(status "$name/$version")"
+          echo "package: $package, $version: $release"
+          case "$package/$release" in
+            200/200) publish=false ;;
+            200/404) publish=true ;;
+            404/*) echo "::error::$name is not on npm yet. Publish the first version by hand."; exit 1 ;;
+            *) echo "::error::Unexpected answer from npm"; exit 1 ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing: token saqlanmaydi
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      # prepublishOnly testlarni o'tkazadi va kutubxonani yig'adi
+      - run: npm publish --provenance --access public
+
+  github-release:
+    needs: [check, publish]
+    if: ${{ !cancelled() && needs.check.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.check.outputs.version }}
+    steps:
+      - name: Create the GitHub release if it is missing
+        run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
