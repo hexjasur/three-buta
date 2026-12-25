@@ -5,6 +5,7 @@
 **Procedural 3D bushes for [Three.js](https://threejs.org), with real leaves, wind, flowers and berries.**
 
 [![npm version](https://img.shields.io/npm/v/three-buta?color=2f5a1c)](https://www.npmjs.com/package/three-buta)
+[![npm downloads per month](https://img.shields.io/npm/dm/three-buta?logo=npm&logoColor=white&label=downloads&color=2f5a1c)](https://www.npmjs.com/package/three-buta)
 [![Three.js r180+](https://img.shields.io/badge/three.js-r180%2B-2f5a1c)](https://threejs.org)
 [![Demo deploy](https://github.com/hexjasur/three-buta/actions/workflows/pages.yml/badge.svg)](https://github.com/hexjasur/three-buta/actions/workflows/pages.yml)
 [![MIT license](https://img.shields.io/npm/l/three-buta?color=2f5a1c)](https://github.com/hexjasur/three-buta/blob/main/LICENSE)
