@@ -64,6 +64,40 @@ jobs:
       # prepublishOnly testlarni o'tkazadi va kutubxonani yig'adi
       - run: npm publish --provenance --access public
 
+  # GitHub Packages faqat @egasi/nom ko'rinishini qabul qiladi, shuning uchun nom shu yerda almashadi
+  github-packages:
+    needs: [check, publish]
+    if: ${{ !cancelled() && needs.check.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      NODE_AUTH_TOKEN: ${{ github.token }}
+      NAME: "@${{ github.repository }}"
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          registry-url: https://npm.pkg.github.com
+          scope: "@${{ github.repository_owner }}"
+      - name: Publish to GitHub Packages if it is missing
+        run: |
+          set -euo pipefail
+          if [ "$(npm view "$NAME@$VERSION" version 2>/dev/null || true)" = "$VERSION" ]; then
+            echo "$NAME@$VERSION is already there"
+            exit 0
+          fi
+          npm ci --registry=https://registry.npmjs.org
+          npm pkg set name="$NAME"
+          npm publish
+
   github-release:
     needs: [check, publish]
     if: ${{ !cancelled() && needs.check.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}

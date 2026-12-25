@@ -66,7 +66,7 @@ npm version patch   # or minor / major
 git push --follow-tags
 ```
 
-GitHub Actions then publishes the new version to npm and opens a GitHub release.
+GitHub Actions then publishes the new version to npm and GitHub Packages (`@hexjasur/three-buta`) and opens a GitHub release.
 
 ## Credits
 
