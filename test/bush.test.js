@@ -19,6 +19,7 @@ test('hamma presetda koordinatalar chekli son', () => {
       if (m.isInstancedMesh) assert.ok(m.instanceMatrix.array.every(Number.isFinite), `${preset}/${m.name}`);
     }
     assert.equal(!!b.getObjectByName('flowers'), preset === 'bloom');
+    assert.equal(!!b.getObjectByName('berries'), preset === 'berry');
   }
 });
 
@@ -43,6 +44,15 @@ test("chetki qiymatlar: bargsiz, gul chegarasi, baland buta", () => {
   assert.ok(new Bush({ preset: 'bloom', stems: 6, leaves: { density: 1 }, flowers: { count: 10 } }).getObjectByName('flowers').count <= 10);
   const tall = new Bush({ ...small, height: 4 }), grow = tall.getObjectByName('branches').geometry.attributes.aGrow;
   for (let i = 0; i < grow.count; i++) assert.ok(grow.getX(i) + 0.16 <= 1.2);
+});
+
+test('rezavorlar chegaradan oshmaydi, hamma tomonga tarqaladi va shaklni o\'zgartirmaydi', () => {
+  const plain = new Bush({ leaves: { density: 3 } }), b = new Bush({ leaves: { density: 3 }, berries: { count: 200 } });
+  assert.deepEqual(shape(plain), shape(b));
+  const m = b.getObjectByName('berries'), sides = [0, 0, 0, 0];
+  assert.equal(m.count, 200);
+  for (let i = 0; i < m.count; i++) sides[(m.instanceMatrix.array[i * 16 + 12] > 0 ? 1 : 0) + (m.instanceMatrix.array[i * 16 + 14] > 0 ? 2 : 0)]++;
+  assert.ok(Math.min(...sides) >= 15, sides.join());
 });
 
 test("grow() update bilan 1 gacha boradi; foydalanuvchi qo'shgan obyekt saqlanadi", () => {

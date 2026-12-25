@@ -12,6 +12,7 @@ const VERTEX = {
   branch: { declare: 'attribute vec2 aGrow;', body: /* glsl */ `
     transformed-=normal*aGrow.y*(1.-smoothstep(aGrow.x,aGrow.x+.16,uGrow*1.2));
     transformed+=butaSway(transformed);` },
+  // berry ham shu: joyi, o'sishi va tebranishi bargniki bilan bir xil
   leaf: { declare: 'attribute vec3 aOut;attribute vec3 aX;varying float vButaAO;', body: /* glsl */ `
     vButaAO=aX.x;
     float flutter=uWind*position.y;
@@ -40,13 +41,23 @@ const LEAF_NORMAL = /* glsl */ `#include <defaultnormal_vertex>
   if(dot(butaN,butaOut)<0.)butaN=-butaN;
   transformedNormal=normalize(mix(butaN,butaOut,.38));`;
 
+const BERRY_LIGHT = /* glsl */ `#include <lights_fragment_end>
+  reflectedLight.indirectDiffuse*=vButaAO;`;
+
 function patch(material, kind, lit, uniforms) {
+  const vertex = VERTEX[kind] ?? VERTEX.leaf;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('void main() {', `${HEAD}${VERTEX[kind].declare}\nvoid main() {`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX[kind].body}`);
-    if (!lit || kind !== 'leaf') return;
+      .replace('void main() {', `${HEAD}${vertex.declare}\nvoid main() {`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex.body}`);
+    if (!lit || kind === 'branch') return;
+    if (kind === 'berry') {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', 'varying float vButaAO;\nvoid main() {')
+        .replace('#include <lights_fragment_end>', BERRY_LIGHT);
+      return;
+    }
     shader.vertexShader = shader.vertexShader.replace('#include <defaultnormal_vertex>', LEAF_NORMAL);
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', 'varying float vButaAO;\nvoid main() {')
@@ -64,6 +75,7 @@ export function createMaterials(uniforms) {
   const m = {
     leaf: patch(new MeshStandardMaterial({ name: 'buta-leaf', map: leafMap, side: DoubleSide, roughness: 0.52 }), 'leaf', true, uniforms),
     flower: patch(new MeshStandardMaterial({ name: 'buta-flower', side: DoubleSide, roughness: 0.7, vertexColors: true }), 'leaf', true, uniforms),
+    berry: patch(new MeshStandardMaterial({ name: 'buta-berry', roughness: 0.22, vertexColors: true }), 'berry', true, uniforms),
     bark: patch(new MeshStandardMaterial({ name: 'buta-bark', map: barkMap, bumpMap: barkMap, bumpScale: 2.5, roughness: 0.95, vertexColors: true }), 'branch', true, uniforms),
     leafDepth: depth('leaf'),
     barkDepth: depth('branch'),

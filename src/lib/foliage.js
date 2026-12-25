@@ -3,9 +3,9 @@ import { GOLDEN, UP, sideOf } from './skeleton.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 
-/** Novdalarga barg va gul joylaydi, yerga to'kilgan barglarni sochadi. */
+/** Novdalarga barg, gul va rezavor joylaydi, yerga to'kilgan barglarni sochadi. */
 export function placeFoliage(rng, twigs, options) {
-  const { leaves: L, flowers: F, litter } = options;
+  const { leaves: L, flowers: F, berries: B, litter } = options;
   const tips = twigs.map((t) => t[t.length - 1].p);
   const mean = tips.reduce((a, p) => a.add(p), new Vector3()).divideScalar(tips.length || 1);
   const core = new Vector3(mean.x, mean.y * 0.72, mean.z);
@@ -15,7 +15,7 @@ export function placeFoliage(rng, twigs, options) {
   const depth = (p) => Math.hypot((p.x - core.x) / rx, (p.y - core.y) / ry, (p.z - core.z) / rx);
 
   const inner = new Color(L.inner), outer = new Color(L.outer), young = new Color(L.young), petal = new Color(F.color);
-  const leaves = [], flowers = [], fallen = [];
+  const leaves = [], flowers = [], fallen = [], berries = [];
 
   for (const pts of twigs) {
     const n = L.density > 0 ? Math.max(1, Math.round(L.density * rng.range(0.75, 1.25))) : 0;
@@ -67,5 +67,28 @@ export function placeFoliage(rng, twigs, options) {
       color: young.clone().lerp(dry, rng.range(0.35, 0.9)), ao: 0.8, born: -1, phase: 0, size: rng.range(0.07, 0.11) * L.size,
     });
   }
-  return { leaves, flowers, fallen };
+
+  // Rezavorlar oxirida joylanadi: shunda ular boshqa turlarning shaklini o'zgartirmaydi
+  if (B.count > 0) {
+    const ripe = new Color(B.color), spots = twigs.filter((t) => depth(t[3].p) > 0.62 && t[3].p.y > 0.2);
+    for (let i = spots.length - 1; i > 0; i--) { // aralashtirish: hamma tomonga teng tarqaladi
+      const j = Math.floor(rng.next() * (i + 1));
+      [spots[i], spots[j]] = [spots[j], spots[i]];
+    }
+    for (const twig of spots) {
+      if (berries.length >= B.count) break;
+      const at = twig[2 + Math.floor(rng.next() * 3)], out = at.p.clone().sub(core).normalize();
+      const n = Math.min(B.count - berries.length, 2 + Math.floor(rng.next() * 3));
+      for (let i = 0; i < n; i++) {
+        // Bandi egilib, meva pastga osiladi
+        const dir = new Vector3(0, -0.75, 0).addScaledVector(out, 0.75).addScaledVector(rng.direction(), 0.6).normalize();
+        berries.push({
+          p: at.p.clone(), dir, face: rng.direction(), out,
+          color: ripe.clone().offsetHSL(rng.range(-0.012, 0.018), rng.range(-0.08, 0.04), rng.range(-0.07, 0.05)),
+          ao: 1, born: at.t + 0.14, phase: rng.next(), size: rng.range(0.1, 0.13) * B.size,
+        });
+      }
+    }
+  }
+  return { leaves, flowers, berries, fallen };
 }

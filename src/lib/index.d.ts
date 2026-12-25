@@ -1,6 +1,6 @@
 import type { ColorRepresentation, Group } from 'three';
 
-export type PresetName = 'green' | 'dark' | 'autumn' | 'bloom';
+export type PresetName = 'green' | 'dark' | 'autumn' | 'bloom' | 'berry';
 
 export interface BushOptions {
   /** Same seed, same bush */
@@ -24,15 +24,17 @@ export interface BushOptions {
   };
   /** `count` is a maximum */
   flowers: { count: number; size: number; color: ColorRepresentation };
+  /** `count` is a maximum */
+  berries: { count: number; size: number; color: ColorRepresentation };
   /** Fallen leaves on the ground */
   litter: { count: number; radius: number };
 }
 
 export type PartialBushOptions = {
-  [K in keyof BushOptions]?: K extends 'leaves' | 'flowers' | 'litter' ? Partial<BushOptions[K]> : BushOptions[K];
+  [K in keyof BushOptions]?: K extends 'leaves' | 'flowers' | 'berries' | 'litter' ? Partial<BushOptions[K]> : BushOptions[K];
 };
 
-export declare const BushPreset: { readonly Green: 'green'; readonly Dark: 'dark'; readonly Autumn: 'autumn'; readonly Bloom: 'bloom' };
+export declare const BushPreset: { readonly Green: 'green'; readonly Dark: 'dark'; readonly Autumn: 'autumn'; readonly Bloom: 'bloom'; readonly Berry: 'berry' };
 export declare const presets: Record<PresetName, PartialBushOptions>;
 export declare const defaultOptions: BushOptions;
 

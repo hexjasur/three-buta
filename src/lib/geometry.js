@@ -46,6 +46,33 @@ export function flowerGeometry() {
   return g;
 }
 
+/** Bandli yumaloq rezavor. Band boshi (0,0,0) da, meva y o'qi bo'ylab osiladi */
+export function berryGeometry() {
+  const p = [], n = [], c = [], ix = [], R = 0.21, AROUND = 10, DOWN = 7;
+  const ring = (y, r, ny, nr, color) => {
+    for (let j = 0; j <= AROUND; j++) {
+      const a = (j / AROUND) * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
+      p.push(x * r, y, z * r); n.push(x * nr, ny, z * nr); c.push(...color);
+    }
+  };
+  const join = (first, rings) => {
+    for (let i = 0; i < rings - 1; i++) for (let j = 0; j < AROUND; j++) {
+      const a = first + i * (AROUND + 1) + j, b = a + AROUND + 1;
+      ix.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  };
+  // Band rangi mevanikiga ko'paytiriladi, shuning uchun to'q
+  ring(0, 0.018, 0, 1, [0.3, 1.2, 0.8]); ring(0.62, 0.014, 0, 1, [0.3, 1.2, 0.8]);
+  join(0, 2);
+  const start = p.length / 3;
+  for (let i = 0; i <= DOWN; i++) {
+    const a = (i / DOWN) * Math.PI, dark = i === DOWN ? 0.12 : 1; // pastida qora nuqta
+    ring(0.6 + R - Math.cos(a) * R, Math.sin(a) * R, -Math.cos(a), Math.sin(a), [dark, dark, dark]);
+  }
+  join(start, DOWN + 1);
+  return make([['position', p, 3], ['normal', n, 3], ['color', c, 3]], ix);
+}
+
 /** Hamma shoxlar bitta geometriyada: bitta draw call */
 export function branchGeometry(branches, bark) {
   const P = [], N = [], T = [], C = [], G = [], I = [];

@@ -1,6 +1,6 @@
 import { Group, Mesh } from 'three';
 import { placeFoliage } from './foliage.js';
-import { branchGeometry, flowerGeometry, instanced, leafGeometry } from './geometry.js';
+import { berryGeometry, branchGeometry, flowerGeometry, instanced, leafGeometry } from './geometry.js';
 import { createMaterials } from './materials.js';
 import { defaultOptions, merge } from './options.js';
 import { presets } from './presets.js';
@@ -38,7 +38,7 @@ export class Bush extends Group {
     this.#clear();
     const o = this.options, m = this.#materials, rng = new RNG(o.seed * 7919 + 13);
     const { branches, twigs } = growSkeleton(rng, o);
-    const { leaves, flowers, fallen } = placeFoliage(rng, twigs, o);
+    const { leaves, flowers, berries, fallen } = placeFoliage(rng, twigs, o);
 
     const add = (mesh, name, depth) => {
       mesh.name = name;
@@ -50,6 +50,7 @@ export class Bush extends Group {
     const leaf = leafGeometry(), flower = flowerGeometry();
     if (leaves.length) add(instanced(leaf, m.leaf, leaves), 'leaves', m.leafDepth);
     if (flowers.length) add(instanced(flower, m.flower, flowers), 'flowers', m.leafDepth);
+    if (berries.length) add(instanced(berryGeometry(), m.berry, berries), 'berries', m.leafDepth);
     if (fallen.length) add(instanced(leaf, m.leaf, fallen), 'litter', m.leafDepth);
     this.wind = o.wind;
     return this;
@@ -81,7 +82,7 @@ export class Bush extends Group {
   }
 
   #clear() {
-    for (const name of ['branches', 'leaves', 'flowers', 'litter']) {
+    for (const name of ['branches', 'leaves', 'flowers', 'berries', 'litter']) {
       const mesh = this.children.find((c) => c.name === name);
       if (!mesh) continue;
       this.remove(mesh);

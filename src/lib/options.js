@@ -13,6 +13,7 @@ export const defaultOptions = {
     young: '#8fb43c', // novda uchidagi yosh barglar
   },
   flowers: { count: 0, size: 1, color: '#e58bb4' },
+  berries: { count: 0, size: 1, color: '#c4101c' },
   litter: { count: 60, radius: 1.7 }, // yerga to'kilgan barglar
 };
 
