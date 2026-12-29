@@ -109,7 +109,7 @@ export function createMaterials(uniforms) {
 const FIELD_VERTEX = {
   declare: /* glsl */ `attribute vec4 aRoot;varying float vButaLeaf;
 #ifdef USE_INSTANCING
-attribute vec3 aBend;
+attribute vec4 aBend;
 #endif`,
   body: /* glsl */ `
     vButaLeaf=aRoot.w;
@@ -117,7 +117,10 @@ attribute vec3 aBend;
     vec3 butaBend=vec3(0.);
     #ifdef USE_INSTANCING
       butaM=modelMatrix*instanceMatrix;
-      butaBend=aBend;
+      butaBend=aBend.xyz;
+      // Daraja almashayotganda barglar o'z bandiga har xil vaqtda kichrayadi yoki o'sadi (w = 1: hammasi bor)
+      float butaTurn=fract(sin(dot(aRoot.xyz,vec3(127.1,311.7,74.7)))*43758.5453);
+      transformed=mix(aRoot.xyz,transformed,clamp((aBend.w*1.35-butaTurn)/.35,0.,1.));
     #endif
     float flutter=uWind*aRoot.w*.013;
     transformed+=flutter*vec3(sin(uTime*5.1+aRoot.x*31.),sin(uTime*4.3+aRoot.z*27.),sin(uTime*6.2+aRoot.y*29.));

@@ -67,7 +67,7 @@ export declare class Bush extends Group {
   contacts: Contact[];
   readonly leafCount: number;
   readonly triangleCount: number;
-  /** Merge options and rebuild */
+  /** Merge options and rebuild. Throws on an invalid value and then leaves the bush as it was. */
   set(options: PartialBushOptions): this;
   /** Apply a preset's look, keeping seed and size, and rebuild */
   loadPreset(name: PresetName): this;
@@ -103,6 +103,8 @@ export interface BushFieldOptions {
   details?: Detail[];
   /** How far each level reaches; same length as `details` */
   distances?: number[];
+  /** Share of each distance over which one level turns into the next, 0 to 1. 0 switches at once. Default 0.25 */
+  fade?: number;
   wind?: number;
   shadow?: boolean;
   shadowDistance?: number;
@@ -116,6 +118,7 @@ export declare class BushField extends Group {
   constructor(options?: BushFieldOptions);
   contacts: Contact[];
   distances: number[];
+  fade: number;
   shadow: boolean;
   shadowDistance: number;
   onTouch: BushFieldOptions['onTouch'];

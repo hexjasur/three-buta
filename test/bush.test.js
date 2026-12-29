@@ -126,3 +126,56 @@ test('to\'kilgan barglar qiyalikka yotadi', () => {
   const b = new Bush({ ...small, litter: { count: 40, ground: (x) => x * 0.5 } }), a = b.getObjectByName('litter').instanceMatrix.array;
   for (let i = 0; i < 40; i++) assert.ok(Math.abs(a[i * 16 + 13] - a[i * 16 + 12] * 0.5) < 0.04);
 });
+
+test("noto'g'ri qiymat xato beradi va butani o'zgartirmaydi", () => {
+  const b = new Bush({ ...small, seed: 3 }), before = JSON.stringify(b.options), leaves = b.getObjectByName('leaves');
+  const wrong = [
+    [{ seed: 99, detail: 'ultra' }, /ultra/], [{ seed: 99, leafs: 1 }, /leafs/], [{ seed: NaN }, /"seed"/], [{ stems: -1 }, /"stems".*-1/],
+    [{ stems: 'a' }, /"stems".*"a"/], [{ height: 0 }, /"height"/], [{ width: Infinity }, /"width"/], [{ bark: null }, /"bark"/],
+    [{ seed: 99, leaves: { density: -1 } }, /"leaves\.density"/], [{ litter: { ground: 1 } }, /"litter\.ground"/], [{ litter: { count: Infinity } }, /"litter\.count"/],
+  ];
+  for (const [options, message] of wrong) {
+    assert.throws(() => b.set(options), message);
+    assert.throws(() => new Bush({ ...small, ...options }), message);
+    assert.equal(JSON.stringify(b.options), before);
+    assert.equal(b.getObjectByName('leaves'), leaves, 'eski buta joyida');
+  }
+  const { options } = b;
+  b.set({ seed: 4, flowers: { count: Infinity }, litter: { ground: () => 0 } });
+  assert.equal(b.options, options);
+  assert.equal(options.seed, 4);
+  b.set({ seed: 5 }); // ground funksiyasi bor sozlamalar ham nusxalanadi
+  options.stems = -3;
+  assert.throws(() => b.generate(), /"stems"/);
+});
+
+test('BushField: daraja sakramasdan almashadi', () => {
+  const field = new BushField({ kinds: [{ stems: 3 }], distances: [10, 20, 40], items: [{ x: 0, z: 0 }], shadowDistance: 30 });
+  const camera = new PerspectiveCamera(50, 1, 0.1, 200);
+  const at = (z) => {
+    camera.position.z = z; field.update(0, camera);
+    const [medium, low, tiny] = ['medium', 'low', 'tiny'].map((n) => {
+      const m = field.children.find((c) => c.name === n);
+      return m.count ? { leaves: m.geometry.attributes.aBend.getW(0), scale: m.instanceMatrix.array[5] } : { leaves: 0, scale: 0 };
+    });
+    return { medium, low, tiny };
+  };
+  assert.deepEqual(at(7), { medium: { leaves: 1, scale: 1 }, low: { leaves: 0, scale: 0 }, tiny: { leaves: 0, scale: 0 } });
+  assert.equal(at(12).low.leaves, 1);
+  let last = at(1);
+  for (let z = 1; z < 42; z += 0.05) {
+    const now = at(z), leaves = now.medium.leaves + now.low.leaves + now.tiny.leaves;
+    if (z < 40) assert.ok(Math.abs(leaves - 1) < 1e-6, `z=${z}: ${leaves}`);
+    for (const k of ['medium', 'low', 'tiny']) for (const p of ['leaves', 'scale']) {
+      if (k === 'tiny' && z > 40 && p === 'leaves') continue; // yo'qolib bo'lgan
+      if (p === 'scale' && (k !== 'tiny' || z < 30)) continue;
+      assert.ok(Math.abs(now[k][p] - last[k][p]) < 0.05, `${k}.${p} z=${z}`);
+    }
+    last = now;
+  }
+  assert.equal(at(41).tiny.scale, 0);
+  field.fade = 0;
+  assert.equal(at(9.9).medium.leaves, 1); assert.equal(at(9.9).low.leaves, 0); assert.equal(at(10.1).low.leaves, 1);
+  assert.throws(() => new BushField({ distances: [10, 5, 40] }), /distances/);
+  assert.throws(() => new BushField({ fade: 2 }), /fade/);
+});

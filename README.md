@@ -68,7 +68,7 @@ bush.update(delta);
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-      "three-buta": "https://cdn.jsdelivr.net/npm/three-buta/build/three-buta.js"
+      "three-buta": "https://cdn.jsdelivr.net/npm/three-buta@0.3/build/three-buta.js"
     } }
   </script>
 </head>
@@ -139,6 +139,8 @@ field.contacts = [{ position: player.position }];
 field.update(delta, camera, player.position);
 ```
 
+Near each distance leaves are swapped one by one, so the change of detail does not pop. `fade` (default `0.25`) sets how much of the distance that takes; `0` switches at once.
+
 Each kind is grown once and shared by all its copies. `onTouch(item, contact, speed)` tells you when something moves through a bush, `extend(shader)` lets you add your own effects such as snow, and `place(items)` replaces the bushes. Field bushes have no `grow()` animation or litter.
 
 To build your own system, `bush.bake('low')` returns one bush as a single `BufferGeometry`.
@@ -160,6 +162,8 @@ Pass any of these to `new Bush({ ... })` or `bush.set({ ... })`.
 | `flowers` | | `count` (maximum), `size`, `color` |
 | `berries` | | `count` (maximum), `size`, `color` |
 | `litter` | | Fallen leaves: `count`, `radius`, and `ground: (x, z) => y` to lay them on a slope |
+
+A misspelled option or an impossible value throws an error that names it, and the bush stays as it was.
 
 Mix them freely, for example an autumn bush with purple berries:
 

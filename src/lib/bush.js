@@ -4,7 +4,7 @@ import { Contacts, createBend, swing } from './contacts.js';
 import { detailOf, plantBush, thin } from './detail.js';
 import { berryGeometry, branchGeometry, flowerGeometry, instanced, leafGeometry } from './geometry.js';
 import { createMaterials } from './materials.js';
-import { applyPreset, merge, resolveOptions } from './options.js';
+import { applyPreset, change, resolveOptions, validate } from './options.js';
 
 export class Bush extends Group {
   #uniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uGrow: { value: 1 }, uBend: { value: new Vector3() } };
@@ -22,15 +22,15 @@ export class Bush extends Group {
     this.generate();
   }
 
-  /** Sozlamalarni o'zgartirib, butani qayta quradi */
-  set(options) { merge(this.options, options); return this.generate(); }
+  /** Sozlamalarni o'zgartirib, butani qayta quradi. Xato bo'lsa hech narsa o'zgarmaydi */
+  set(options) { change(this.options, options); return this.generate(); }
 
   /** Tayyor ko'rinishni qo'llaydi; seed va o'lchamlar saqlanadi */
   loadPreset(name) { applyPreset(this.options, name); return this.generate(); }
 
   /** `options` ni qo'lda o'zgartirgandan keyin chaqiriladi */
   generate() {
-    const o = this.options, m = this.#materials, q = detailOf(o.detail), plant = plantBush(o);
+    const o = validate(this.options), m = this.#materials, q = detailOf(o.detail), plant = plantBush(o);
     const { branches, fallen } = plant;
     const leaves = thin(plant.leaves, q.leaves), flowers = thin(plant.flowers, q.flowers), berries = thin(plant.berries, q.berries);
     this.#clear();
@@ -78,7 +78,7 @@ export class Bush extends Group {
   set contacts(list) { this.#contacts.list = list; }
 
   /** Butani bitta BufferGeometry qiladi (yerdagi barglarsiz): o'zingizning InstancedMesh yoki LOD uchun */
-  bake(detail = this.options.detail) { return bakeGeometry(plantBush(this.options), this.options, detail); }
+  bake(detail = this.options.detail) { return bakeGeometry(plantBush(validate(this.options)), this.options, detail); }
 
   /** Yerdan o'sib chiqish animatsiyasi; `update` chaqirilib turishi kerak */
   grow(seconds = 3.2) { this.growth = 0; this.#growRate = 1 / seconds; return this; }
