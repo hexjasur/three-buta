@@ -47,7 +47,7 @@ function createGrass(count, uniforms) {
   return mesh;
 }
 
-/** Osmon, quyosh, yer va o't */
+/** Sky, sun, ground and grass */
 export class Environment extends THREE.Group {
   #uniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
 

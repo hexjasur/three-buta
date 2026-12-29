@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 
-/** Seed'li tasodifiy sonlar (mulberry32): bir xil seed, bir xil buta. */
+/** Seeded random numbers (mulberry32): the same seed gives the same bush. */
 export class RNG {
   constructor(seed = 1) { this.s = seed | 0; }
 
@@ -13,7 +13,16 @@ export class RNG {
 
   range(a, b) { return a + (b - a) * this.next(); }
 
-  /** Sferada tekis taqsimlangan yo'nalish */
+  /** Shuffles a list in place */
+  shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(this.next() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  /** A direction spread evenly over the sphere */
   direction() {
     const z = this.range(-1, 1), a = this.range(0, Math.PI * 2), r = Math.sqrt(1 - z * z);
     return new Vector3(r * Math.cos(a), z, r * Math.sin(a));

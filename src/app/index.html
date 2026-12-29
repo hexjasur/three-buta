@@ -26,9 +26,15 @@
 <canvas id="view" tabindex="0" aria-label="3D bush. Drag or use the arrow keys to rotate."></canvas>
 <header><h1>Living bush</h1><p>Touch the bush. Drag to rotate, scroll or pinch to zoom.</p><nav><a href="https://github.com/hexjasur/three-buta">GitHub</a><a href="https://www.npmjs.com/package/three-buta">npm</a></nav></header>
 <div id="msg" role="status">Growing your bush…</div>
+<section id="source" aria-label="Code for this bush" hidden>
+  <div class="row"><h2>Code</h2><span id="copied" role="status"></span><button type="button" id="copy">Copy</button><button type="button" id="close">Close</button></div>
+  <pre tabindex="0"><code id="text"></code></pre>
+</section>
 <section id="panel" aria-label="Bush settings">
   <div class="row" id="kinds">
-    <button data-k="green">Green</button><button data-k="dark">Dark</button><button data-k="autumn">Autumn</button><button data-k="bloom">Blooming</button><button data-k="berry">Berry</button>
+    <button data-k="green">Green</button><button data-k="dark">Dark</button><button data-k="autumn">Autumn</button><button data-k="bloom">Blooming</button><button data-k="berry">Berry</button><button data-k="lilac">Lilac</button><button data-k="hydrangea">Hydrangea</button><button data-k="rose">Rose</button><button data-k="forsythia">Forsythia</button>
+  </div>
+  <div class="row" id="actions">
     <button id="field" aria-pressed="false">Many bushes</button><button id="spin" aria-pressed="true">Rotate</button><button id="sound" aria-pressed="false">Sound</button><button id="fresh">New bush</button>
   </div>
   <div class="sliders">
@@ -36,6 +42,10 @@
     <label for="wide">Width<input id="wide" type="range" min="50" max="150" value="100"></label>
     <label for="wind">Wind<input id="wind" type="range" min="0" max="100" value="35"></label>
     <label for="sun">Sun height<input id="sun" type="range" min="10" max="75" value="42"></label>
+  </div>
+  <div class="row" id="tools">
+    <button type="button" id="code" aria-expanded="false" aria-controls="source">Show code</button><button type="button" id="link">Copy link</button><button type="button" id="glb">Download GLB</button>
+    <span id="said" role="status"></span>
   </div>
 </section>
 

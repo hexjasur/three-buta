@@ -10,7 +10,7 @@ vec3 butaSway(vec3 p){
   float k=uWind*p.y*p.y*.03*(.65+.35*sin(uTime*.45+p.x*.6));
   return k*vec3(sin(uTime*1.3+p.x*1.1+p.z*.6)+.4*sin(uTime*2.9+p.z*2.4),-.12*sin(uTime*2.1+p.x*2.),.7*cos(uTime*1.1+p.z*1.2)+.3*sin(uTime*2.5+p.x*2.2));
 }
-// Tegish: p buta ichidagi joy, m uni dunyoga o'tkazadi, bend = egilish (x, z) va titrash. Ildiz qimirlamaydi
+// Touch: p is a point in the bush, m takes it to the world, bend = lean (x, z) and shake. The root stays still
 vec3 butaTouch(vec3 p,mat4 m,vec3 bend){
   vec3 w=(m*vec4(p,1.)).xyz,d=vec3(0.);
   float up=max(p.y,0.),loose=smoothstep(.03,.6,up);
@@ -23,7 +23,7 @@ vec3 butaTouch(vec3 p,mat4 m,vec3 bend){
     vec2 away=w.xz-uTouch[i].xz;
     float far=length(away);
     if(far>=reach)continue;
-    // markazdagi barg r gacha, chetdagisi kamroq suriladi: tana atrofida bo'shliq ochiladi
+    // leaves at the centre move by up to r, those at the edge less: a gap opens around the body
     float k=(1.-far/reach)*r*loose*smoothstep(uTouch[i].y-.35,uTouch[i].y,w.y)*(1.-smoothstep(uTouch[i].y+uTouchH[i],uTouch[i].y+uTouchH[i]+.35,w.y));
     d.xz+=away/max(far,1e-3)*k;
     d.y-=k*.3;
@@ -35,7 +35,7 @@ const VERTEX = {
   branch: { declare: 'uniform float uGrow;uniform vec3 uBend;attribute vec2 aGrow;', body: /* glsl */ `
     transformed-=normal*aGrow.y*(1.-smoothstep(aGrow.x,aGrow.x+.16,uGrow*1.2));
     transformed+=butaSway(transformed)+butaTouch(transformed,modelMatrix,uBend);` },
-  // berry ham shu: joyi, o'sishi va tebranishi bargniki bilan bir xil
+  // berries use this too: they are placed, grow and sway like leaves
   leaf: { declare: 'uniform float uGrow;uniform vec3 uBend;attribute vec3 aOut;attribute vec3 aX;varying float vButaAO;', body: /* glsl */ `
     vButaAO=aX.x;
     float flutter=uWind*position.y;
@@ -46,7 +46,7 @@ const VERTEX = {
     transformed+=transpose(butaRot)*(butaSway(instanceMatrix[3].xyz)+butaTouch(instanceMatrix[3].xyz,modelMatrix,uBend))/dot(butaRot[0],butaRot[0]);` },
 };
 
-// Bargdan o'tgan quyosh nuri va toj ichidagi soya
+// Sunlight through the leaves, and shade inside the crown
 const LEAF_LIGHT = /* glsl */ `#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
     vec3 butaSun=directionalLights[0].direction;
@@ -57,7 +57,7 @@ const LEAF_LIGHT = /* glsl */ `#include <lights_fragment_end>
   reflectedLight.indirectDiffuse*=vButaAO;
   reflectedLight.directSpecular*=vButaAO;`;
 
-// Normalni toj shakliga yaqinlashtirish: buta yumaloq hajmdek yoritiladi
+// Bends normals towards the crown's shape, so the bush is lit as one rounded volume
 const LEAF_NORMAL = /* glsl */ `#include <defaultnormal_vertex>
   vec3 butaOut=normalize(normalMatrix*aOut);
   vec3 butaN=normalize(transformedNormal);
@@ -91,7 +91,7 @@ function patch(material, kind, lit, uniforms) {
   return material;
 }
 
-/** Har buta o'z materialiga ega: shamol va o'sishi mustaqil. Tekstura va shader dasturi umumiy */
+/** Every bush has its own materials, so wind and growth are independent. Textures and shader programs are shared */
 export function createMaterials(uniforms) {
   const leafMap = shareTexture('leaf'), barkMap = shareTexture('bark');
   const depth = (kind) => patch(new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), kind, false, uniforms);
@@ -109,7 +109,7 @@ export function createMaterials(uniforms) {
 const FIELD_VERTEX = {
   declare: /* glsl */ `attribute vec4 aRoot;varying float vButaLeaf;
 #ifdef USE_INSTANCING
-attribute vec3 aBend;
+attribute vec4 aBend;
 #endif`,
   body: /* glsl */ `
     vButaLeaf=aRoot.w;
@@ -117,11 +117,14 @@ attribute vec3 aBend;
     vec3 butaBend=vec3(0.);
     #ifdef USE_INSTANCING
       butaM=modelMatrix*instanceMatrix;
-      butaBend=aBend;
+      butaBend=aBend.xyz;
+      // While levels change, leaves shrink to or grow from their base at different times (w = 1: all are there)
+      float butaTurn=fract(sin(dot(aRoot.xyz,vec3(127.1,311.7,74.7)))*43758.5453);
+      transformed=mix(aRoot.xyz,transformed,clamp((aBend.w*1.35-butaTurn)/.35,0.,1.));
     #endif
     float flutter=uWind*aRoot.w*.013;
     transformed+=flutter*vec3(sin(uTime*5.1+aRoot.x*31.),sin(uTime*4.3+aRoot.z*27.),sin(uTime*6.2+aRoot.y*29.));
-    // Har buta o'z joyiga qarab har xil tebranadi
+    // Each bush sways differently, depending on where it stands
     vec3 butaAt=vec3(butaM[3].x,0.,butaM[3].z);
     vec3 butaWind=transpose(mat3(butaM))*butaSway(aRoot.xyz+butaAt)/length(butaM[0].xyz);
     transformed+=butaWind+butaTouch(aRoot.xyz,butaM,butaBend);`,
@@ -134,7 +137,7 @@ const FIELD_LIGHT = /* glsl */ `#include <lights_fragment_end>
     reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.1,1.15,.6)*directionalLights[0].color*butaGlow*.3*step(.001,vButaLeaf);
   #endif`;
 
-/** BushField uchun: bitta yengil material. `extend(shader)` o'yin o'z effektini (qor, namlik) qo'shishi uchun */
+/** One light material for BushField. `extend(shader)` lets a game add its own effect, such as snow or wetness */
 export function createFieldMaterials(uniforms, extend) {
   const map = shareTexture('leaf');
   const hook = (material, lit) => {

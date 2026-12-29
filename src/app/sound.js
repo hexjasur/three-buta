@@ -1,6 +1,6 @@
 /**
- * Tabiat ovozi: shamol, barg shitirlashi va qushlar. Audio fayl yo'q, hammasi Web Audio'da yasaladi.
- * Brauzer ovozga faqat foydalanuvchi bosgandan keyin ruxsat beradi, shuning uchun toggle() bosishda chaqiriladi.
+ * Sounds of nature: wind, rustling leaves and birds. No audio files, everything is made with Web Audio.
+ * Browsers allow sound only after a user gesture, so toggle() is called from a click.
  */
 export class Sound {
   on = false;
@@ -32,13 +32,13 @@ export class Sound {
     if (this.on) await this.#ctx.resume();
   }
 
-  /** Sahifa yashirilganda ovoz ham to'xtaydi */
+  /** Silence the sound while the page is hidden */
   visible(shown) { if (this.#ctx) shown && this.on ? this.#ctx.resume() : this.#ctx.suspend(); }
 
-  /** Buta o'sayotganda barglar qattiqroq shitirlaydi */
+  /** Leaves rustle louder while the bush grows */
   grow() { this.#burst = 1; }
 
-  /** @param {number} wind butaning shamol kuchi */
+  /** @param {number} wind the wind strength of the bush */
   update(delta, wind) {
     if (!this.on || this.#ctx.state !== 'running') return;
     const t = this.#time += delta, now = this.#ctx.currentTime;
