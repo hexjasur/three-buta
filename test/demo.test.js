@@ -6,7 +6,7 @@ import * as lib from '../src/lib/index.js';
 // Demo kutubxonani paket nomi bilan chaqiradi (vite'dagi alias kabi)
 const entry = new URL('../src/lib/index.js', import.meta.url).href;
 registerHooks({ resolve: (name, context, next) => (name === 'three-buta' ? { url: entry, shortCircuit: true } : next(name, context)) });
-const { DEFAULTS, codeFor, linkFor, readLink } = await import('../src/app/share.js');
+const { DEFAULTS, codeFor, highlight, linkFor, readLink } = await import('../src/app/share.js');
 const { exportMesh } = await import('../src/app/export.js');
 
 test('havola sozlamalarni aynan qaytaradi, buzuq qiymatlarni tashlaydi', () => {
@@ -30,6 +30,15 @@ test('nusxalangan kod ishlaydi va ekrandagi sozlamalarni beradi', () => {
   const { options } = run({ kind: 'berry', seed: 55, wide: 130, wind: 70, dens: 5 });
   assert.deepEqual([options.seed, options.width, options.wind, options.leaves.density], [55, 1.3, 2, 5]);
   assert.equal(run({ field: true }).bushCount, 110);
+});
+
+test("ko'rsatilgan kod nusxalanadigan kod bilan bir xil", () => {
+  for (const state of [{ kind: 'rose', wide: 130, wind: 70 }, { field: true }]) {
+    const code = codeFor({ ...DEFAULTS, ...state }), parts = highlight(code);
+    assert.equal(parts.map(([, text]) => text).join(''), code);
+    assert.ok(parts.some(([kind, text]) => kind === 's' && text === "'three-buta'"));
+    assert.ok(parts.some(([kind, text]) => kind === 'c' && text.startsWith('// in your render loop')));
+  }
 });
 
 test('GLB uchun mesh: ranglar 0..1, uchburchaklar normali bilan bir tomonga qaraydi', () => {

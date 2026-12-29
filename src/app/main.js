@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Bush, BushField, presets } from 'three-buta';
 import { Environment } from './environment.js';
-import { DEFAULTS, codeFor, linkFor, readLink } from './share.js';
+import { DEFAULTS, codeFor, highlight, linkFor, readLink } from './share.js';
 import { Sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -64,7 +64,23 @@ function start() {
     environment.setShadowSize(field ? 5 : 2.9);
   };
 
+  // Kod oynasi ochiq bo'lsa, har o'zgarishda yangilanadi
+  const showCode = () => {
+    if ($('source').hidden) return;
+    const code = codeFor(state);
+    if ($('text').textContent === code) return;
+    $('text').replaceChildren(...highlight(code).map(([kind, text]) => (kind ? Object.assign(document.createElement('span'), { className: kind, textContent: text }) : text)));
+    $('copied').textContent = '';
+  };
+  const openCode = (open) => {
+    $('source').hidden = !open;
+    $('code').setAttribute('aria-expanded', open);
+    $('code').textContent = open ? 'Hide code' : 'Show code';
+    showCode();
+  };
+
   const sync = () => {
+    showCode();
     document.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === state.kind));
     $('field').setAttribute('aria-pressed', !!field);
     for (const b of document.querySelectorAll('[data-k],#fresh,#dens,#wide,#glb')) b.disabled = !!field;
@@ -96,23 +112,36 @@ function start() {
     if (k === 'sun') environment.setSun(state.sun);
     else if (k === 'wind') { bush.wind = state.wind / DEFAULTS.wind; if (field) field.wind = bush.wind; }
     else rebuild();
+    showCode();
   });
 
   let said = '', quiet = 0;
-  const say = (text, stay = false) => {
+  const say = (text, { stay = false, at = 'said' } = {}) => {
     clearTimeout(quiet);
+    $('said').textContent = $('copied').textContent = '';
     said = text === said ? `${text}\u00A0` : text; // bir xil xabar qayta o'qilishi uchun
-    $('said').textContent = said;
-    if (!stay) quiet = setTimeout(() => { $('said').textContent = ''; }, 4000);
+    $(at).textContent = said;
+    if (!stay) quiet = setTimeout(() => { $(at).textContent = ''; }, 4000);
   };
-  const copy = async (text, done) => {
-    try { await navigator.clipboard.writeText(text); say(done); } catch { say('Your browser blocked copying'); }
-  };
-  $('code').addEventListener('click', () => copy(codeFor(state), 'Code copied'));
-  $('link').addEventListener('click', () => copy(linkFor(state, location.href), 'Link copied'));
+  $('code').addEventListener('click', () => openCode($('source').hidden));
+  const closeCode = () => { openCode(false); $('code').focus(); };
+  $('close').addEventListener('click', closeCode);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('source').hidden) closeCode(); });
+  $('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('text').textContent);
+      say('Copied', { at: 'copied' });
+    } catch { // brauzer ruxsat bermadi: kod belgilab qo'yiladi, qo'lda nusxalash qoladi
+      getSelection().selectAllChildren($('text'));
+      say('Selected, copy it by hand', { at: 'copied' });
+    }
+  });
+  $('link').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(linkFor(state, location.href)); say('Link copied'); } catch { say('Your browser blocked copying'); }
+  });
   $('glb').addEventListener('click', async () => {
     $('glb').setAttribute('aria-busy', 'true');
-    say('Preparing the file…', true);
+    say('Preparing the file…', { stay: true });
     try {
       const { bushToGLB } = await import('./export.js'), blob = await bushToGLB(bush);
       const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `three-buta-${state.kind}-${state.seed}.glb` });
@@ -150,6 +179,8 @@ function start() {
     camera.updateProjectionMatrix();
   };
   addEventListener('resize', resize);
+  // Kod oynasi panel ustida turadi: panel balandligi shrift yuklangach ham o'zgaradi
+  new ResizeObserver(() => document.documentElement.style.setProperty('--panel', `${$('panel').offsetHeight + 16}px`)).observe($('panel'));
   document.addEventListener('visibilitychange', () => sound.visible(!document.hidden));
 
   // Qurilma qiynalsa piksel zichligi pasayadi; foyda bermasa qaytariladi

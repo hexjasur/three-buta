@@ -26,6 +26,20 @@ export function linkFor(state, page) {
   return url.href;
 }
 
+/** Kodni rang uchun bo'laklarga ajratadi: [tur, matn]. Bo'laklar qo'shilsa, aynan o'sha kod chiqadi */
+export function highlight(code) {
+  const kinds = [['c', /\/\/.*/], ['s', /'[^']*'/], ['k', /\b(?:import|from|const|new|return)\b/], ['n', /\b\d+(?:\.\d+)?\b/]];
+  const all = new RegExp(kinds.map(([, r]) => `(${r.source})`).join('|'), 'g'), out = [];
+  let end = 0;
+  for (const m of code.matchAll(all)) {
+    if (m.index > end) out.push(['', code.slice(end, m.index)]);
+    out.push([kinds[m.slice(1).findIndex((x) => x !== undefined)][0], m[0]]);
+    end = m.index + m[0].length;
+  }
+  out.push(['', code.slice(end)]);
+  return out;
+}
+
 const round = (v) => Math.round(v * 100) / 100;
 
 /** Ekrandagi butani beradigan kod */
@@ -55,7 +69,9 @@ field.update(delta, camera);
   if (dens !== DEFAULTS.dens) options.push(`leaves: { density: ${dens} }`);
   return `import { Bush } from 'three-buta';
 
-const bush = new Bush({ ${options.join(', ')} });
+const bush = new Bush({
+${options.map((o) => `  ${o},`).join('\n')}
+});
 scene.add(bush);
 bush.grow();
 
