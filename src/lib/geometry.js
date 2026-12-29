@@ -13,8 +13,8 @@ function make(attributes, index) {
 }
 
 /** Hajmli barg: o'rtasidan buklangan, uchi egilgan. Qator: [uzunlik bo'yicha joyi, yarim eni] */
-export function leafGeometry(kind = 'full') {
-  if (kind !== 'full') return simpleLeaf(kind);
+export function leafGeometry(kind = 'full', width = 1) {
+  if (kind !== 'full') return simpleLeaf(kind, width);
   const rows = [[0, 0.012], [0.16, 0.014], [0.34, 0.245], [0.58, 0.262], [0.83, 0.115], [1, 0.002]];
   const p = [], uv = [], ix = [], span = 0.262;
   for (const [t, w] of rows) for (const s of [-1, 0, 1]) {
@@ -25,13 +25,18 @@ export function leafGeometry(kind = 'full') {
     const a = i * 3 + k;
     ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3);
   }
+  return leaf(p, uv, ix, width);
+}
+
+function leaf(p, uv, ix, width) {
   const g = make([['position', p, 3], ['uv', uv, 2]], ix);
+  if (width !== 1) g.scale(width, 1, 1);
   g.computeVertexNormals();
   return g;
 }
 
 /** Uzoqdan ko'rinadigan barg: light = 8, flat = 2 uchburchak (to'liq bargda 20) */
-function simpleLeaf(kind) {
+function simpleLeaf(kind, width) {
   const [p, uv, ix] = kind === 'flat'
     ? [[0, 0, 0, -0.25, 0.45, 0.05, 0.25, 0.45, 0.05, 0, 1, -0.2], [0.5, 0, 0, 0.45, 1, 0.45, 0.5, 1], [0, 2, 1, 1, 2, 3]]
     : [
@@ -39,13 +44,46 @@ function simpleLeaf(kind) {
       [0.5, 0, 0.02, 0.36, 0.5, 0.36, 0.98, 0.36, 0.08, 0.66, 0.5, 0.66, 0.92, 0.66, 0.5, 1],
       [0, 2, 1, 0, 3, 2, 1, 2, 4, 2, 5, 4, 2, 3, 5, 3, 6, 5, 4, 5, 7, 5, 6, 7],
     ];
-  const g = make([['position', p, 3], ['uv', uv, 2]], ix);
+  return leaf(p, uv, ix, width);
+}
+
+/** Bitta gul. `look`: near, far (yengilroq) yoki square (zich gullar uchun eng yengili) */
+export function flowerGeometry(form = 'simple', look = 'near') {
+  if (look === 'square') return squareFlower();
+  return form === 'rose' && look === 'near' ? roseFlower() : simpleFlower();
+}
+
+/** Zich gullarning uzoqdagi bo'lagi: 2 uchburchak */
+function squareFlower() {
+  const g = make([['position', [-0.42, -0.42, 0.05, 0.42, -0.42, 0.05, 0.42, 0.42, 0.05, -0.42, 0.42, 0.05], 3], ['color', Array(4).fill([0.95, 0.86, 0.82]).flat(), 3]], [0, 1, 2, 0, 2, 3]);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Atirgul: uch qavat egilgan gulbarg, ichkarisi yopiqroq va to'qroq */
+function roseFlower() {
+  // Qavat: [gulbarglar, burilish, o'rtasi [r, z, yarim eni], uchi [r, z, yarim eni], rang]
+  const rings = [
+    [5, 0, [0.36, 0.1, 0.27], [0.56, 0.13, 0.2], 1],
+    [5, 0.63, [0.25, 0.2, 0.2], [0.36, 0.33, 0.15], 0.86],
+    [4, 0.3, [0.14, 0.24, 0.13], [0.16, 0.42, 0.1], 0.72],
+    [3, 0.9, [0.06, 0.26, 0.07], [0.03, 0.44, 0.05], 0.58],
+  ];
+  const p = [], c = [], ix = [];
+  for (const [n, turn, mid, tip, shade] of rings) for (let k = 0; k < n; k++) {
+    const a = turn + (k * Math.PI * 2) / n, b = p.length / 3;
+    const put = (r, w, z, t) => { p.push(Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w, z); c.push(t * shade, t * shade * shade, t * shade * shade); };
+    put(0.02, 0, 0, 0.45);
+    for (const [[r, z, w], t] of [[mid, 0.8], [tip, 1]]) for (const s of [-1, 0, 1]) put(r - Math.abs(s) * w * 0.3, s * w, z + Math.abs(s) * 0.05, t);
+    ix.push(b, b + 1, b + 2, b, b + 2, b + 3, b + 1, b + 4, b + 2, b + 2, b + 4, b + 5, b + 2, b + 5, b + 3, b + 3, b + 5, b + 6);
+  }
+  const g = make([['position', p, 3], ['color', c, 3]], ix);
   g.computeVertexNormals();
   return g;
 }
 
 /** Besh gulbargli gul, markazi to'qroq */
-export function flowerGeometry() {
+function simpleFlower() {
   const petal = [[0.03, 0, 0, 0], [0.28, -0.17, 0.1, 0.7], [0.28, 0.17, 0.1, 0.7], [0.5, -0.2, 0.13, 1], [0.5, 0.2, 0.13, 1], [0.6, 0, 0.08, 1]];
   const p = [], c = [], ix = [];
   for (let k = 0; k < 5; k++) {

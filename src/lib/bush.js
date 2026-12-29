@@ -1,7 +1,7 @@
 import { Group, Mesh, Vector3 } from 'three';
 import { bakeGeometry } from './bake.js';
 import { Contacts, createBend, swing } from './contacts.js';
-import { detailOf, plantBush, thin } from './detail.js';
+import { detailOf, plantBush, thin, thinFlowers } from './detail.js';
 import { berryGeometry, branchGeometry, flowerGeometry, instanced, leafGeometry } from './geometry.js';
 import { createMaterials } from './materials.js';
 import { applyPreset, change, resolveOptions, validate } from './options.js';
@@ -32,7 +32,7 @@ export class Bush extends Group {
   generate() {
     const o = validate(this.options), m = this.#materials, q = detailOf(o.detail), plant = plantBush(o);
     const { branches, fallen } = plant;
-    const leaves = thin(plant.leaves, q.leaves), flowers = thin(plant.flowers, q.flowers), berries = thin(plant.berries, q.berries);
+    const leaves = thin(plant.leaves, q.leaves), { flowers, look } = thinFlowers(plant.flowers, q), berries = thin(plant.berries, q.berries);
     this.#clear();
     this.#size = { radius: plant.radius, height: plant.height };
 
@@ -43,7 +43,7 @@ export class Bush extends Group {
       this.add(mesh);
     };
     add(new Mesh(branchGeometry(branches, o.bark, q), m.bark), 'branches', m.barkDepth);
-    const leaf = leafGeometry(q.leaf), flower = flowerGeometry();
+    const leaf = leafGeometry(q.leaf, o.leaves.width), flower = flowerGeometry(o.flowers.form, look);
     if (leaves.length) add(instanced(leaf, m.leaf, leaves), 'leaves', m.leafDepth);
     if (flowers.length) add(instanced(flower, m.flower, flowers), 'flowers', m.leafDepth);
     if (berries.length) add(instanced(berryGeometry(...q.berry), m.berry, berries), 'berries', m.leafDepth);

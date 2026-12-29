@@ -24,7 +24,7 @@
 - **Scales up.** `BushField` draws hundreds of bushes with instancing and levels of detail.
 - **Repeatable.** The same seed always gives the same bush.
 - **Nothing to download.** No models and no image files; bark and leaf textures are drawn in code.
-- **Small.** About 13 KB gzipped, with Three.js as the only peer dependency.
+- **Small.** About 15 KB gzipped, or 13 KB without `BushField`, with Three.js as the only peer dependency.
 - **Typed.** TypeScript definitions included.
 
 *Buta* is the Uzbek word for bush.
@@ -34,6 +34,12 @@
 | `green` | `bloom` | `berry` | `autumn` | `dark` |
 |:---:|:---:|:---:|:---:|:---:|
 | ![Green 3D bush](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/green.jpg) | ![3D bush with pink flowers](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/bloom.jpg) | ![3D bush with red berries](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/berry.jpg) | ![Orange autumn 3D bush](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/autumn.jpg) | ![Dark purple 3D bush](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/dark.jpg) |
+
+| `lilac` | `hydrangea` | `rose` | `forsythia` |
+|:---:|:---:|:---:|:---:|
+| ![3D lilac bush with purple flower cones](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/lilac.jpg) | ![3D hydrangea bush with blue and pink flower balls](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/hydrangea.jpg) | ![3D rose bush with red roses](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/rose.jpg) | ![3D forsythia bush covered in yellow flowers](https://raw.githubusercontent.com/hexjasur/three-buta/main/docs/media/forsythia.jpg) |
+
+A preset is only a few numbers and colours. Nothing is built or loaded for the presets you do not use.
 
 ## Install
 
@@ -191,15 +197,15 @@ Pass any of these to `new Bush({ ... })` or `bush.set({ ... })`.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `preset` | – | `green`, `bloom`, `berry`, `autumn` or `dark` (constructor only) |
+| `preset` | – | `green`, `bloom`, `berry`, `autumn`, `dark`, `lilac`, `hydrangea`, `rose` or `forsythia` (constructor only) |
 | `seed` | `7` | Shape of the bush |
 | `detail` | `high` | `high`, `medium`, `low` or `tiny`: same shape, about 440k, 41k, 6k or 1.5k triangles |
 | `stems` | `14` | Stems rising from the ground |
 | `height`, `width` | `1` | Stem length and outward lean |
 | `wind` | `1` | Wind strength, `0` is still |
 | `bark` | `#6d5741` | Branch colour |
-| `leaves` | | `density`, `size`, `inner`, `outer`, `young` |
-| `flowers` | | `count` (maximum), `size`, `color` |
+| `leaves` | | `density`, `size`, `width`, `inner`, `outer`, `young` |
+| `flowers` | | `count` (maximum), `size`, `color`, `accent` (second colour) and `form`: `simple`, `rose`, `ball`, `cone` or `spray` |
 | `berries` | | `count` (maximum), `size`, `color` |
 | `litter` | | Fallen leaves: `count`, `radius`, and `ground: (x, z) => y` to lay them on a slope |
 

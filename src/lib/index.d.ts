@@ -1,6 +1,9 @@
 import type { BufferGeometry, Camera, ColorRepresentation, Group, Vector3 } from 'three';
 
-export type PresetName = 'green' | 'dark' | 'autumn' | 'bloom' | 'berry';
+export type PresetName = 'green' | 'dark' | 'autumn' | 'bloom' | 'berry' | 'lilac' | 'hydrangea' | 'rose' | 'forsythia';
+
+/** simple = five petals, rose = layered petals, ball and cone = clusters of small flowers, spray = along the twigs */
+export type FlowerForm = 'simple' | 'rose' | 'ball' | 'cone' | 'spray';
 
 /** Same shape at every level; roughly 440k, 41k, 6k and 1.5k triangles for a default bush */
 export type Detail = 'high' | 'medium' | 'low' | 'tiny';
@@ -31,12 +34,14 @@ export interface BushOptions {
     /** Average leaves per twig */
     density: number;
     size: number;
+    /** 0.5 is a narrow leaf, 1.4 a broad one */
+    width: number;
     inner: ColorRepresentation;
     outer: ColorRepresentation;
     young: ColorRepresentation;
   };
-  /** `count` is a maximum */
-  flowers: { count: number; size: number; color: ColorRepresentation };
+  /** `count` is a maximum; in `ball` and `cone` it counts the small flowers (34 and 44 per cluster). `accent` is a second colour to blend with, unused by `simple`. */
+  flowers: { count: number; size: number; form: FlowerForm; color: ColorRepresentation; accent: ColorRepresentation | null };
   /** `count` is a maximum */
   berries: { count: number; size: number; color: ColorRepresentation };
   /** Fallen leaves on the ground */
@@ -52,7 +57,7 @@ export type PartialBushOptions = {
   [K in keyof BushOptions]?: K extends 'leaves' | 'flowers' | 'berries' | 'litter' ? Partial<BushOptions[K]> : BushOptions[K];
 };
 
-export declare const BushPreset: { readonly Green: 'green'; readonly Dark: 'dark'; readonly Autumn: 'autumn'; readonly Bloom: 'bloom'; readonly Berry: 'berry' };
+export declare const BushPreset: { readonly Green: 'green'; readonly Dark: 'dark'; readonly Autumn: 'autumn'; readonly Bloom: 'bloom'; readonly Berry: 'berry'; readonly Lilac: 'lilac'; readonly Hydrangea: 'hydrangea'; readonly Rose: 'rose'; readonly Forsythia: 'forsythia' };
 export declare const presets: Record<PresetName, PartialBushOptions>;
 export declare const defaultOptions: BushOptions;
 

@@ -1,4 +1,5 @@
 import { Color, MathUtils, Quaternion, Vector3 } from 'three';
+import { placeBlooms } from './flowers.js';
 import { GOLDEN, UP, sideOf } from './skeleton.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -15,6 +16,7 @@ export function placeFoliage(rng, twigs, options) {
   const depth = (p) => Math.hypot((p.x - core.x) / rx, (p.y - core.y) / ry, (p.z - core.z) / rx);
 
   const inner = new Color(L.inner), outer = new Color(L.outer), young = new Color(L.young), petal = new Color(F.color);
+  const simple = F.form === 'simple';
   const leaves = [], flowers = [], fallen = [], berries = [];
 
   for (const pts of twigs) {
@@ -42,7 +44,7 @@ export function placeFoliage(rng, twigs, options) {
     }
 
     const tip = pts[last];
-    if (flowers.length < F.count && depth(tip.p) > 0.72 && rng.next() < 0.85) {
+    if (simple && flowers.length < F.count && depth(tip.p) > 0.72 && rng.next() < 0.85) {
       const out = tip.p.clone().sub(core).normalize();
       const m = Math.min(F.count - flowers.length, 1 + Math.floor(rng.next() * 3));
       for (let i = 0; i < m; i++) {
@@ -79,10 +81,7 @@ export function placeFoliage(rng, twigs, options) {
   // Rezavorlar oxirida joylanadi: shunda ular boshqa turlarning shaklini o'zgartirmaydi
   if (B.count > 0) {
     const ripe = new Color(B.color), spots = twigs.filter((t) => depth(t[3].p) > 0.62 && t[3].p.y > 0.2);
-    for (let i = spots.length - 1; i > 0; i--) { // aralashtirish: hamma tomonga teng tarqaladi
-      const j = Math.floor(rng.next() * (i + 1));
-      [spots[i], spots[j]] = [spots[j], spots[i]];
-    }
+    rng.shuffle(spots); // hamma tomonga teng tarqaladi
     for (const twig of spots) {
       if (berries.length >= B.count) break;
       const at = twig[2 + Math.floor(rng.next() * 3)], out = at.p.clone().sub(core).normalize();
@@ -97,6 +96,11 @@ export function placeFoliage(rng, twigs, options) {
         });
       }
     }
+  }
+  if (!simple && F.count > 0) {
+    // spray butun novda bo'ylab ochiladi, qolganlari faqat uchida
+    const spray = F.form === 'spray', spots = twigs.flatMap((t) => t.slice(spray ? 1 : -1)).filter(({ p }) => depth(p) > (spray ? 0.45 : 0.8) && p.y > (spray ? 0.12 : 0.3));
+    flowers.push(...placeBlooms(rng, spots, core, F));
   }
   return { leaves, flowers, berries, fallen, radius: rx, height: core.y + ry };
 }

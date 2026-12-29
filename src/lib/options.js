@@ -1,4 +1,5 @@
 import { detailOf } from './detail.js';
+import { FORMS } from './flowers.js';
 import { presets } from './presets.js';
 
 export const defaultOptions = {
@@ -12,11 +13,13 @@ export const defaultOptions = {
   leaves: {
     density: 22,    // har novdadagi o'rtacha barg soni
     size: 1,
+    width: 1,      // barg eni: 0.5 = ingichka, 1.4 = keng
     inner: '#2c5218', // toj ichidagi barglar
     outer: '#4f8426', // tashqi barglar
     young: '#8fb43c', // novda uchidagi yosh barglar
   },
-  flowers: { count: 0, size: 1, color: '#e58bb4' },
+  // form: simple = besh gulbarg, rose = atirgul, ball = shar to'pgul, cone = konus to'pgul, spray = novda bo'ylab. accent = ikkinchi rang
+  flowers: { count: 0, size: 1, form: 'simple', color: '#e58bb4', accent: null },
   berries: { count: 0, size: 1, color: '#c4101c' },
   litter: { count: 60, radius: 1.7, ground: null }, // yerga to'kilgan barglar. ground: (x, z) => y, buta koordinatasida
 };
@@ -45,8 +48,8 @@ const any = range(-Infinity), positive = range(0);
 /** Har sozlamaning qoidasi: to'g'ri bo'lsa bo'sh satr, aks holda nima kutilgani */
 const rules = {
   seed: any, stems: range(1), height: above, width: positive, wind: any, bark: color,
-  leaves: { density: positive, size: positive, inner: color, outer: color, young: color },
-  flowers: { count: limit, size: positive, color },
+  leaves: { density: positive, size: positive, width: above, inner: color, outer: color, young: color },
+  flowers: { count: limit, size: positive, form: (v) => (FORMS.includes(v) ? '' : `one of ${FORMS.join(', ')}`), color, accent: (v) => (v === null ? '' : color(v) && 'a color or null') },
   berries: { count: limit, size: positive, color },
   litter: { count: positive, radius: positive, ground: (v) => (v === null || typeof v === 'function' ? '' : 'a function or null') },
 };

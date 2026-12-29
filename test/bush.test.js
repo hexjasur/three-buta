@@ -19,7 +19,7 @@ test('hamma presetda koordinatalar chekli son', () => {
       assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), `${preset}/${m.name}`);
       if (m.isInstancedMesh) assert.ok(m.instanceMatrix.array.every(Number.isFinite), `${preset}/${m.name}`);
     }
-    assert.equal(!!b.getObjectByName('flowers'), preset === 'bloom');
+    assert.equal(!!b.getObjectByName('flowers'), !!presets[preset].flowers.count);
     assert.equal(!!b.getObjectByName('berries'), preset === 'berry');
   }
 });
@@ -178,4 +178,21 @@ test('BushField: daraja sakramasdan almashadi', () => {
   assert.equal(at(9.9).medium.leaves, 1); assert.equal(at(9.9).low.leaves, 0); assert.equal(at(10.1).low.leaves, 1);
   assert.throws(() => new BushField({ distances: [10, 5, 40] }), /distances/);
   assert.throws(() => new BushField({ fade: 2 }), /fade/);
+});
+
+test('har preset har darajada ishlaydi, gul turi shaklni o\'zgartirmaydi', () => {
+  for (const preset of Object.keys(presets)) for (const [detail, most] of [['medium', 90000], ['low', 11000], ['tiny', 3000]]) {
+    const b = new Bush({ preset, detail, litter: { count: 0 } }), g = b.bake(detail);
+    for (const [name, a] of Object.entries(g.attributes)) assert.ok(a.array.every(Number.isFinite), `${preset}/${detail}/${name}`);
+    assert.equal(g.index.count / 3, b.triangleCount);
+    assert.ok(b.triangleCount < most, `${preset}/${detail}: ${b.triangleCount}`);
+  }
+  const plain = shape(new Bush(small));
+  for (const form of ['rose', 'ball', 'cone', 'spray']) {
+    const b = new Bush({ ...small, flowers: { form, count: 90, accent: '#fff' } });
+    assert.deepEqual(shape(b), plain, form);
+    const n = b.getObjectByName('flowers').count;
+    assert.ok(n > 5 && n <= 90, `${form}: ${n}`);
+  }
+  assert.throws(() => new Bush({ flowers: { form: 'star' } }), /simple, rose, ball, cone, spray/);
 });

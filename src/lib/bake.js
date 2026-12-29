@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3 } from 'three';
-import { detailOf, thin } from './detail.js';
+import { detailOf, thin, thinFlowers } from './detail.js';
 import { berryGeometry, branchGeometry, flowerGeometry, leafGeometry, pose } from './geometry.js';
 
 /**
@@ -22,9 +22,9 @@ export function bakeGeometry(plant, options, detail) {
   for (const i of wood.index.array) I.push(i);
   wood.dispose();
 
-  const add = (items, max, shape, kind) => {
+  const add = (items, shape, kind) => {
     const { position, normal, uv, color } = shape.attributes;
-    for (const item of thin(items, max)) {
+    for (const item of items) {
       const base = P.length / 3, ao = 0.35 + 0.65 * item.ao;
       pose(item, M);
       for (let k = 0; k < position.count; k++) {
@@ -53,9 +53,10 @@ export function bakeGeometry(plant, options, detail) {
     }
     shape.dispose();
   };
-  add(plant.leaves, q.leaves, leafGeometry(q.leaf), 'leaf');
-  add(plant.flowers, q.flowers, flowerGeometry(), 'flower');
-  add(plant.berries, q.berries, berryGeometry(...q.berry), 'berry');
+  add(thin(plant.leaves, q.leaves), leafGeometry(q.leaf, options.leaves.width), 'leaf');
+  const { flowers, look } = thinFlowers(plant.flowers, q);
+  add(flowers, flowerGeometry(options.flowers.form, look), 'flower');
+  add(thin(plant.berries, q.berries), berryGeometry(...q.berry), 'berry');
 
   const g = new BufferGeometry();
   for (const [name, array, size] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['uv', T, 2], ['aRoot', R, 4]]) {

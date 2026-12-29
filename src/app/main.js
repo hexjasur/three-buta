@@ -74,8 +74,8 @@ function start() {
     orbit.autoRotate = state.spin;
   };
 
-  $('kinds').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
+  $('panel').addEventListener('click', (e) => {
+    const b = e.target.closest('#kinds button,#actions button');
     if (!b) return;
     if (b.dataset.k) bush.loadPreset(state.kind = b.dataset.k);
     else if (b.id === 'field') toggleField();
@@ -163,6 +163,7 @@ function start() {
     resize();
   };
 
+  document.querySelector(`[data-k=${state.kind}]`).scrollIntoView({ block: 'nearest', inline: 'center' });
   environment.setSun(state.sun);
   if (state.field) toggleField();
   sync();
