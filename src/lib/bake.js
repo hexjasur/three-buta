@@ -41,7 +41,15 @@ export function bakeGeometry(plant, options, detail) {
         T.push(uv ? uv.getX(k) : 0.3, uv ? uv.getY(k) : 0.03);
         R.push(item.p.x, item.p.y, item.p.z, flex);
       }
-      for (const i of shape.index.array) I.push(base + i);
+      // Uchburchak normali qaragan tomonga aylantiriladi: oddiy material va GLB'da barg orqasi qorayib qolmaydi
+      const { array } = shape.index;
+      for (let i = 0; i < array.length; i += 3) {
+        const a = base + array[i], b = base + array[i + 1], c = base + array[i + 2];
+        const [ax, ay, az] = [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]];
+        v.set(P[b * 3] - ax, P[b * 3 + 1] - ay, P[b * 3 + 2] - az).cross(n.set(P[c * 3] - ax, P[c * 3 + 1] - ay, P[c * 3 + 2] - az));
+        const same = v.x * (N[a * 3] + N[b * 3] + N[c * 3]) + v.y * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1]) + v.z * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]) >= 0;
+        I.push(a, same ? b : c, same ? c : b);
+      }
     }
     shape.dispose();
   };

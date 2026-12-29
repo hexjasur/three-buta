@@ -122,6 +122,31 @@ bush.contacts = [{ position: player.position, radius: 0.35, height: 1.7 }];
 
 Set it once. `position` is the lowest point of the thing in world space, and `update()` reads it every frame. The nearest four contacts part the leaves.
 
+## React Three Fiber
+
+```jsx
+import { useLayoutEffect, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Bush } from 'three-buta';
+
+export function BushView({ options, ...props }) {
+  const group = useRef(null), bush = useRef(null);
+  const key = JSON.stringify(options); // rebuild only when the options really change
+  useLayoutEffect(() => {
+    const b = bush.current = new Bush(JSON.parse(key ?? '{}'));
+    group.current.add(b);
+    b.grow();
+    return () => b.dispose();
+  }, [key]);
+  useFrame((_, delta) => bush.current.update(delta));
+  return <group ref={group} {...props} />;
+}
+
+// <Canvas shadows> … <BushView options={{ preset: 'bloom', seed: 7 }} position={[0, 0, 0]} /> … </Canvas>
+```
+
+A complete project is in [examples/react-three-fiber](https://github.com/hexjasur/three-buta/tree/main/examples/react-three-fiber).
+
 ## Many bushes
 
 ```js
@@ -144,6 +169,21 @@ Near each distance leaves are swapped one by one, so the change of detail does n
 Each kind is grown once and shared by all its copies. `onTouch(item, contact, speed)` tells you when something moves through a bush, `extend(shader)` lets you add your own effects such as snow, and `place(items)` replaces the bushes. Field bushes have no `grow()` animation or litter.
 
 To build your own system, `bush.bake('low')` returns one bush as a single `BufferGeometry`.
+
+## GLB for Blender and game engines
+
+The [demo](https://hexjasur.github.io/three-buta/) has a **Download GLB** button. In code, use `bake()` with Three.js's exporter:
+
+```js
+import { Mesh, MeshStandardMaterial, DoubleSide } from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const geometry = bush.bake('medium').deleteAttribute('aRoot'); // aRoot is only for BushField's wind
+const material = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7 });
+const glb = await new GLTFExporter().parseAsync(new Mesh(geometry, material), { binary: true });
+```
+
+Wind and growth run in a shader, so the file holds a still bush.
 
 ## Options
 

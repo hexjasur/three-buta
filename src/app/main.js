@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Bush, BushField, presets } from 'three-buta';
 import { Environment } from './environment.js';
+import { DEFAULTS, codeFor, linkFor, readLink } from './share.js';
 import { Sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const { clamp, lerp } = THREE.MathUtils;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = Math.min(innerWidth, innerHeight) < 500;
-const state = { seed: 7, kind: 'green', dens: small ? 16 : 22, wide: 100, wind: calm ? 0 : 35, sun: 42, spin: !calm };
+const state = { ...DEFAULTS, dens: small ? 16 : DEFAULTS.dens, wind: calm ? 0 : DEFAULTS.wind, ...readLink(location.search), spin: !calm };
 const SLIDERS = ['dens', 'wide', 'wind', 'sun'];
 
 function start() {
@@ -27,7 +28,7 @@ function start() {
   orbit.target.set(0, 0.92, 0);
 
   const environment = new Environment({ small });
-  const bush = new Bush({ preset: state.kind, seed: state.seed, width: state.wide / 100, wind: state.wind / 35, leaves: { density: state.dens } });
+  const bush = new Bush({ preset: state.kind, seed: state.seed, width: state.wide / 100, wind: state.wind / DEFAULTS.wind, leaves: { density: state.dens } });
   const sound = new Sound();
   scene.add(environment, bush);
 
@@ -58,6 +59,7 @@ function start() {
       field = new BushField({ kinds: kinds.map((preset, i) => ({ preset, seed: 3 + i })), items, distances: [4, 9, 40], wind: bush.wind });
       scene.add(field);
     }
+    state.field = !!field;
     bush.visible = !field;
     environment.setShadowSize(field ? 5 : 2.9);
   };
@@ -65,7 +67,7 @@ function start() {
   const sync = () => {
     document.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === state.kind));
     $('field').setAttribute('aria-pressed', !!field);
-    for (const b of document.querySelectorAll('[data-k],#fresh,#dens,#wide')) b.disabled = !!field;
+    for (const b of document.querySelectorAll('[data-k],#fresh,#dens,#wide,#glb')) b.disabled = !!field;
     $('spin').setAttribute('aria-pressed', state.spin);
     $('sound').setAttribute('aria-pressed', sound.on);
     for (const k of SLIDERS) $(k).value = state[k];
@@ -92,8 +94,36 @@ function start() {
   for (const k of SLIDERS) $(k).addEventListener('input', (e) => {
     state[k] = +e.target.value;
     if (k === 'sun') environment.setSun(state.sun);
-    else if (k === 'wind') { bush.wind = state.wind / 35; if (field) field.wind = bush.wind; }
+    else if (k === 'wind') { bush.wind = state.wind / DEFAULTS.wind; if (field) field.wind = bush.wind; }
     else rebuild();
+  });
+
+  let said = '', quiet = 0;
+  const say = (text, stay = false) => {
+    clearTimeout(quiet);
+    said = text === said ? `${text}\u00A0` : text; // bir xil xabar qayta o'qilishi uchun
+    $('said').textContent = said;
+    if (!stay) quiet = setTimeout(() => { $('said').textContent = ''; }, 4000);
+  };
+  const copy = async (text, done) => {
+    try { await navigator.clipboard.writeText(text); say(done); } catch { say('Your browser blocked copying'); }
+  };
+  $('code').addEventListener('click', () => copy(codeFor(state), 'Code copied'));
+  $('link').addEventListener('click', () => copy(linkFor(state, location.href), 'Link copied'));
+  $('glb').addEventListener('click', async () => {
+    $('glb').setAttribute('aria-busy', 'true');
+    say('Preparing the file…', true);
+    try {
+      const { bushToGLB } = await import('./export.js'), blob = await bushToGLB(bush);
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `three-buta-${state.kind}-${state.seed}.glb` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      say(`GLB saved, ${(blob.size / 1e6).toFixed(1)} MB`);
+    } catch (e) {
+      console.error(e);
+      say('Could not make the GLB file');
+    }
+    $('glb').removeAttribute('aria-busy');
   });
 
   canvas.addEventListener('keydown', (e) => {
@@ -134,6 +164,7 @@ function start() {
   };
 
   environment.setSun(state.sun);
+  if (state.field) toggleField();
   sync();
   resize();
   if (!calm) bush.grow();
