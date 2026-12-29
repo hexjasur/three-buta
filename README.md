@@ -74,7 +74,7 @@ bush.update(delta);
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-      "three-buta": "https://cdn.jsdelivr.net/npm/three-buta@0.3/build/three-buta.js"
+      "three-buta": "https://cdn.jsdelivr.net/npm/three-buta@0.4/build/three-buta.js"
     } }
   </script>
 </head>
