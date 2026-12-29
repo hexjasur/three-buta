@@ -4,7 +4,7 @@ import { GOLDEN, UP, sideOf } from './skeleton.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 
-/** Novdalarga barg, gul va rezavor joylaydi, yerga to'kilgan barglarni sochadi. */
+/** Puts leaves, flowers and berries on the twigs and scatters fallen leaves on the ground. */
 export function placeFoliage(rng, twigs, options) {
   const { leaves: L, flowers: F, berries: B, litter } = options;
   const tips = twigs.map((t) => t[t.length - 1].p);
@@ -12,7 +12,7 @@ export function placeFoliage(rng, twigs, options) {
   const core = new Vector3(mean.x, mean.y * 0.72, mean.z);
   const reach = (f) => Math.max(1e-3, tips.map(f).sort((a, b) => a - b)[Math.floor(tips.length * 0.93)] ?? 1);
   const rx = reach((p) => Math.hypot(p.x - core.x, p.z - core.z)), ry = reach((p) => Math.abs(p.y - core.y));
-  // 0 = toj markazi, 1 = tashqi yuzasi. Ichkaridagi barg qorong'iroq
+  // 0 = centre of the crown, 1 = its surface. Inner leaves are darker
   const depth = (p) => Math.hypot((p.x - core.x) / rx, (p.y - core.y) / ry, (p.z - core.z) / rx);
 
   const inner = new Color(L.inner), outer = new Color(L.outer), young = new Color(L.young), petal = new Color(F.color);
@@ -66,7 +66,7 @@ export function placeFoliage(rng, twigs, options) {
     const dir = new Vector3(rng.range(-1, 1), rng.range(-0.12, 0.12), rng.range(-1, 1)).normalize();
     const face = new Vector3(rng.range(-0.3, 0.3), 1, rng.range(-0.3, 0.3));
     let out = UP;
-    if (litter.ground) { // barg yer qiyaligiga yotadi
+    if (litter.ground) { // the leaf lies along the slope
       const y = litter.ground(p.x, p.z), e = 0.05;
       out = new Vector3(y - litter.ground(p.x + e, p.z), e, y - litter.ground(p.x, p.z + e)).normalize();
       const tilt = new Quaternion().setFromUnitVectors(UP, out);
@@ -78,16 +78,16 @@ export function placeFoliage(rng, twigs, options) {
     });
   }
 
-  // Rezavorlar oxirida joylanadi: shunda ular boshqa turlarning shaklini o'zgartirmaydi
+  // Berries are placed last, so they do not change the shape of other presets
   if (B.count > 0) {
     const ripe = new Color(B.color), spots = twigs.filter((t) => depth(t[3].p) > 0.62 && t[3].p.y > 0.2);
-    rng.shuffle(spots); // hamma tomonga teng tarqaladi
+    rng.shuffle(spots); // spread evenly on all sides
     for (const twig of spots) {
       if (berries.length >= B.count) break;
       const at = twig[2 + Math.floor(rng.next() * 3)], out = at.p.clone().sub(core).normalize();
       const n = Math.min(B.count - berries.length, 2 + Math.floor(rng.next() * 3));
       for (let i = 0; i < n; i++) {
-        // Bandi egilib, meva pastga osiladi
+        // The stalk bends and the berry hangs down
         const dir = new Vector3(0, -0.75, 0).addScaledVector(out, 0.75).addScaledVector(rng.direction(), 0.6).normalize();
         berries.push({
           p: at.p.clone(), dir, face: rng.direction(), out,
@@ -98,7 +98,7 @@ export function placeFoliage(rng, twigs, options) {
     }
   }
   if (!simple && F.count > 0) {
-    // spray butun novda bo'ylab ochiladi, qolganlari faqat uchida
+    // spray flowers open along the whole twig, the others only at its tip
     const spray = F.form === 'spray', spots = twigs.flatMap((t) => t.slice(spray ? 1 : -1)).filter(({ p }) => depth(p) > (spray ? 0.45 : 0.8) && p.y > (spray ? 0.12 : 0.3));
     flowers.push(...placeBlooms(rng, spots, core, F));
   }

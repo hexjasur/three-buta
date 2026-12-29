@@ -3,22 +3,22 @@ import { MathUtils, Vector3 } from 'three';
 const { lerp } = MathUtils;
 export const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
-/** Oltin burchak: barg va shoxlar bir-birini to'smaydi */
+/** The golden angle: leaves and branches do not cover each other */
 export const GOLDEN = 2.39996;
 
 const LEVELS = [
-  { steps: 11, wobble: 0.13, up: 0.05, kids: 8, from: 0.22 }, // poya
-  { steps: 7, wobble: 0.2, up: 0.07, kids: 6, from: 0.15 },   // shox
-  { steps: 5, wobble: 0.24, up: 0.06 },                       // novda
+  { steps: 11, wobble: 0.13, up: 0.05, kids: 8, from: 0.22 }, // stem
+  { steps: 7, wobble: 0.2, up: 0.07, kids: 6, from: 0.15 },   // branch
+  { steps: 5, wobble: 0.24, up: 0.06 },                       // twig
 ];
 
-/** d o'qiga tik, berilgan burchakdagi yo'nalish */
+/** A direction perpendicular to the axis d, at the given angle */
 export function sideOf(d, angle) {
   return new Vector3().crossVectors(d, Math.abs(d.y) > 0.9 ? SIDE : UP).normalize().applyAxisAngle(d, angle);
 }
 
 /**
- * Butaning o'qlarini o'stiradi. Nuqta: { p: joyi, d: yo'nalishi, r: radiusi, t: o'sish vaqti }.
+ * Grows the axes of the bush. Point: { p: position, d: direction, r: radius, t: time of growth }.
  * @returns {{ branches: { points: object[], level: number }[], twigs: object[][] }}
  */
 export function growSkeleton(rng, { stems, width, height }) {
@@ -32,7 +32,7 @@ export function growSkeleton(rng, { stems, width, height }) {
       const out = new Vector3(p.x, 0, p.z);
       if (out.lengthSq() > 1e-6) out.normalize();
       d.addScaledVector(rng.direction(), L.wobble).addScaledVector(UP, L.up).addScaledVector(out, 0.035 * width).normalize();
-      if (p.y < 0.4 && d.y < 0.3) d.y = lerp(d.y, 0.4, 0.6); // pastki shox yerga tegmasin
+      if (p.y < 0.4 && d.y < 0.3) d.y = lerp(d.y, 0.4, 0.6); // keep low branches off the ground
       p.addScaledVector(d, step);
     }
     branches.push({ points, level });
@@ -61,7 +61,7 @@ export function growSkeleton(rng, { stems, width, height }) {
     );
   }
 
-  // O'sish vaqtini 0..1 ga keltirish: baland butada ham uchlar vaqtida ochiladi
+  // Scale growth times into 0..1, so the tips of a tall bush open in time too
   const last = Math.max(...twigs.map((t) => t[t.length - 1].t));
   if (last > 0.85) for (const b of branches) for (const q of b.points) q.t *= 0.85 / last;
   return { branches, twigs };

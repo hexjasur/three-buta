@@ -1,6 +1,6 @@
 export const BushPreset = { Green: 'green', Dark: 'dark', Autumn: 'autumn', Bloom: 'bloom', Berry: 'berry', Lilac: 'lilac', Hydrangea: 'hydrangea', Rose: 'rose', Forsythia: 'forsythia' };
 
-/** Faqat ko'rinish: seed, o'lcham va shamolga tegmaydi */
+/** Looks only: they do not touch the seed, size or wind */
 export const presets = {
   green: {
     bark: '#6d5741',

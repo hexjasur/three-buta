@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 
-// npm paketi. three ichiga qo'shilmaydi: uni foydalanuvchining loyihasi beradi.
+// The npm package. three is not bundled: the user's project provides it.
 export default defineConfig({
   build: {
     outDir: at('./build'),

@@ -1,11 +1,11 @@
 import { MathUtils, Vector3, Vector4 } from 'three';
 
 const { clamp } = MathUtils;
-/** Shader bir vaqtda ko'radigan narsalar soni */
+/** How many contacts the shader handles at once */
 export const MAX_CONTACTS = 4;
 const STIFFNESS = 70, DAMPING = 5, SHOVE = 9, LIMIT = 0.8, STEP = 1 / 60;
 
-/** Butaga tegib turgan narsalar: tezligini o'zi hisoblaydi va shaderga uzatadi. */
+/** Things touching the bush. Works out their speed and passes them to the shader. */
 export class Contacts {
   uniforms = {
     uTouch: { value: Array.from({ length: MAX_CONTACTS }, () => new Vector4()) },
@@ -17,19 +17,19 @@ export class Contacts {
   #seen = new WeakMap();
   #frame = 0;
 
-  /** @param {Vector3} near eng yaqin to'rttasi shu nuqtaga qarab tanlanadi */
+  /** @param {Vector3} near the four contacts closest to this point are used */
   update(delta, near) {
     const frame = ++this.#frame;
     this.active = this.list.map((c) => {
       let s = this.#seen.get(c);
       if (!s) this.#seen.set(c, s = { last: c.position.clone(), velocity: new Vector3() });
-      // Oldingi kadrda ro'yxatda bo'lmagan: orada bosib o'tgan yo'li zarba emas
+      // Not in the list last frame: the distance covered meanwhile is not a blow
       if (s.frame !== frame - 1) { s.last.copy(c.position); s.velocity.set(0, 0, 0); }
       s.frame = frame; s.strength = clamp(c.strength ?? 1, 0, 1);
       s.position = c.position; s.radius = c.radius ?? 0.35; s.height = c.height ?? 1.7;
       if (delta > 0) {
         s.velocity.subVectors(c.position, s.last).divideScalar(delta);
-        if (s.velocity.lengthSq() > 900) s.velocity.set(0, 0, 0); // teleport: tezlik emas
+        if (s.velocity.lengthSq() > 900) s.velocity.set(0, 0, 0); // a teleport, not a speed
         s.last.copy(c.position);
       }
       s.contact = c;
@@ -44,12 +44,12 @@ export class Contacts {
   }
 }
 
-/** Butaning egilish holati: x, z egilish, shake titrash kuchi */
+/** How a bush is bent: x and z are the lean, shake is the strength of trembling */
 export const createBend = () => ({ x: 0, z: 0, vx: 0, vz: 0, shake: 0 });
 
 /**
- * Bitta butani turtadi va prujinadek qaytaradi. `at` dunyo koordinatasida.
- * @returns {{ contact: object, speed: number } | null} eng kuchli harakatlanayotgan narsa
+ * Pushes one bush and springs it back. `at` is in world coordinates.
+ * @returns {{ contact: object, speed: number } | null} the fastest thing moving through the bush
  */
 export function swing(bend, delta, at, radius, height, active) {
   let ax = 0, az = 0, hit = null;

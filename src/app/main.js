@@ -33,7 +33,7 @@ function start() {
   const sound = new Sound();
   scene.add(environment, bush);
 
-  // Kursor yoki barmoq butani turtadi
+  // The cursor or a finger pushes the bush
   const finger = new Finger(camera, orbit.target);
   let field = null;
   const at = (e) => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2, e.pointerType === 'touch'];
@@ -56,7 +56,7 @@ function start() {
     environment.setShadowSize(field ? 5 : 2.9);
   };
 
-  // Kod oynasi ochiq bo'lsa, har o'zgarishda yangilanadi
+  // While the code panel is open, it follows every change
   const showCode = () => {
     if ($('source').hidden) return;
     const code = codeFor(state);
@@ -111,7 +111,7 @@ function start() {
   const say = (text, { stay = false, at = 'said' } = {}) => {
     clearTimeout(quiet);
     $('said').textContent = $('copied').textContent = '';
-    said = text === said ? `${text}\u00A0` : text; // bir xil xabar qayta o'qilishi uchun
+    said = text === said ? `${text}\u00A0` : text; // makes a repeated message different, so screen readers announce it again
     $(at).textContent = said;
     if (!stay) quiet = setTimeout(() => { $(at).textContent = ''; }, 4000);
   };
@@ -123,7 +123,7 @@ function start() {
     try {
       await navigator.clipboard.writeText($('text').textContent);
       say('Copied', { at: 'copied' });
-    } catch { // brauzer ruxsat bermadi: kod belgilab qo'yiladi, qo'lda nusxalash qoladi
+    } catch { // the browser refused: select the code so it can be copied by hand
       getSelection().selectAllChildren($('text'));
       say('Selected, copy it by hand', { at: 'copied' });
     }
@@ -162,7 +162,7 @@ function start() {
     const w = innerWidth, h = innerHeight, panel = $('panel').offsetHeight + 16;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.setViewOffset(w, h, 0, panel * 0.42, w, h); // buta panel ustidagi joy markazida tursin
+    camera.setViewOffset(w, h, 0, panel * 0.42, w, h); // centre the bush in the space above the panel
     if (!fitted) {
       const t = 2 * Math.tan(THREE.MathUtils.degToRad(16)), free = (h - panel - 60) / h;
       camera.position.sub(orbit.target).setLength(clamp(Math.max(2.3 / (t * free), 2.9 / (t * camera.aspect)), 4.4, 10.5)).add(orbit.target);
@@ -171,11 +171,11 @@ function start() {
     camera.updateProjectionMatrix();
   };
   addEventListener('resize', resize);
-  // Kod oynasi panel ustida turadi: panel balandligi shrift yuklangach ham o'zgaradi
+  // The code panel sits on top of the settings panel, whose height also changes once the font loads
   new ResizeObserver(() => document.documentElement.style.setProperty('--panel', `${$('panel').offsetHeight + 16}px`)).observe($('panel'));
   document.addEventListener('visibilitychange', () => sound.visible(!document.hidden));
 
-  // Qurilma qiynalsa piksel zichligi pasayadi; foyda bermasa qaytariladi
+  // On a slow device, lower the pixel ratio; restore it if that does not help
   let slow = 0.016, dpr = renderer.getPixelRatio(), prev = dpr, before = 0, settled = false;
   const adapt = (frame) => {
     if (settled || frame % 90) return;
@@ -197,7 +197,7 @@ function start() {
     const now = performance.now(), raw = (now - last) / 1000, dt = Math.min(raw, 0.1);
     last = now;
     if (raw < 0.25) slow = lerp(slow, raw, 0.06);
-    renderer.shadowMap.needsUpdate = frame % 3 === 0; // soya har 3-kadrda
+    renderer.shadowMap.needsUpdate = frame % 3 === 0; // shadows every third frame
     adapt(++frame);
     (field ?? bush).contacts = finger.update(dt, !!field);
     if (field) field.update(dt, camera); else bush.update(dt);

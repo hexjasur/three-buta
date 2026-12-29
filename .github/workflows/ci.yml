@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # peerDependencies'dagi eng eski versiya va package-lock.json'dagi versiya
+        # the oldest version peerDependencies allows, and the one in package-lock.json
         three: ['0.180.0', locked]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -3,8 +3,8 @@ import { detailOf, thin, thinFlowers } from './detail.js';
 import { berryGeometry, branchGeometry, flowerGeometry, leafGeometry, pose } from './geometry.js';
 
 /**
- * Butun butani bitta geometriyaga yig'adi: bitta draw call, InstancedMesh bilan ko'paytirsa bo'ladi.
- * aRoot.xyz = barg bandining joyi (barg yaxlit harakatlanadi), aRoot.w = bandidan uzoqligi (0 = barg emas).
+ * Merges the whole bush into one geometry: a single draw call that InstancedMesh can repeat.
+ * aRoot.xyz = where the leaf is attached (a leaf moves as one piece), aRoot.w = distance from that point (0 = not a leaf).
  */
 export function bakeGeometry(plant, options, detail) {
   const q = detailOf(detail), P = [], N = [], C = [], T = [], R = [], I = [];
@@ -14,7 +14,7 @@ export function bakeGeometry(plant, options, detail) {
   for (let i = 0; i < a.position.count; i++) {
     P.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i));
     N.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i));
-    // Po'stloq barg teksturasining tekis joyini oladi: hammasiga bitta material yetadi
+    // Bark samples a plain spot of the leaf texture, so one material is enough for everything
     C.push(a.color.getX(i) * 0.62, a.color.getY(i) * 0.62, a.color.getZ(i) * 0.62);
     T.push(0.3, 0.03);
     R.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i), 0);
@@ -32,7 +32,7 @@ export function bakeGeometry(plant, options, detail) {
         const flex = kind === 'berry' ? 0 : Math.max(0.01, v.y);
         v.applyMatrix4(M);
         n.fromBufferAttribute(normal, k).transformDirection(M);
-        if (kind !== 'berry') { // toj yumaloq hajmdek yoritiladi
+        if (kind !== 'berry') { // light the crown as one rounded volume
           if (n.dot(item.out) < 0) n.negate();
           n.lerp(item.out, 0.45).normalize();
         }
@@ -41,7 +41,7 @@ export function bakeGeometry(plant, options, detail) {
         T.push(uv ? uv.getX(k) : 0.3, uv ? uv.getY(k) : 0.03);
         R.push(item.p.x, item.p.y, item.p.z, flex);
       }
-      // Uchburchak normali qaragan tomonga aylantiriladi: oddiy material va GLB'da barg orqasi qorayib qolmaydi
+      // Turn each triangle to face its normals, so leaf backs are not dark with ordinary materials or in a GLB
       const { array } = shape.index;
       for (let i = 0; i < array.length; i += 3) {
         const a = base + array[i], b = base + array[i + 1], c = base + array[i + 2];
@@ -64,6 +64,6 @@ export function bakeGeometry(plant, options, detail) {
   }
   g.setIndex(I);
   g.computeBoundingSphere();
-  g.boundingSphere.radius += 0.8; // shamol va tegish chetga suradi
+  g.boundingSphere.radius += 0.8; // wind and touch push leaves outwards
   return g;
 }

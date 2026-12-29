@@ -1,6 +1,6 @@
 name: Release
 
-# package.json'dagi versiya oshirilib main'ga yuklansa: npm'ga chiqaradi va GitHub Release ochadi.
+# When main receives a higher version in package.json: publishes it to npm and opens a GitHub release.
 on:
   push:
     branches: [main]
@@ -51,7 +51,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write # npm trusted publishing: token saqlanmaydi
+      id-token: write # npm trusted publishing: no stored token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,10 +61,10 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci
-      # prepublishOnly testlarni o'tkazadi va kutubxonani yig'adi
+      # prepublishOnly runs the tests and builds the library
       - run: npm publish --provenance --access public
 
-  # GitHub Packages faqat @egasi/nom ko'rinishini qabul qiladi, shuning uchun nom shu yerda almashadi
+  # GitHub Packages only accepts names like @owner/name, so the name is changed here
   github-packages:
     needs: [check, publish]
     if: ${{ !cancelled() && needs.check.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}

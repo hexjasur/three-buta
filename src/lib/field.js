@@ -15,8 +15,8 @@ const defaults = {
 };
 
 /**
- * Yuzlab buta: har tur bir marta yig'iladi, nusxalari uzoqligiga qarab yengillashadi.
- * Har kadrda faqat ko'rinayotgan butalar chiziladi.
+ * Hundreds of bushes: each kind is built once and its copies get lighter with distance.
+ * Only the visible bushes are drawn each frame.
  */
 export class BushField extends Group {
   #uniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
@@ -48,7 +48,7 @@ export class BushField extends Group {
     this.place(o.items);
   }
 
-  /** Butalarni joylaydi (avvalgilari o'rniga). Item: { x, y, z, scale, rotation, kind, color } */
+  /** Places the bushes, replacing the previous ones. Item: { x, y, z, scale, rotation, kind, color } */
   place(items) {
     this.#clearMeshes();
     const q = new Quaternion(), s = new Vector3(), p = new Vector3();
@@ -64,7 +64,7 @@ export class BushField extends Group {
     for (const k of this.#kinds) {
       if (!k.items.length) continue;
       k.meshes = k.geometries.map((g, i) => this.#mesh(g, k.items.length, this.details[i]));
-      // Soya alohida yengil nusxadan tushadi va faqat soya chizilayotganda ko'rinadi
+      // A separate light copy casts the shadow and is visible only while shadows are drawn
       const c = k.caster = this.#mesh(k.geometries.at(-1), k.items.length, 'shadow');
       c.castShadow = true; c.receiveShadow = false; c.customDepthMaterial = this.#materials.depth;
       c.onBeforeShadow = () => { c.count = k.casters.items.length; };
@@ -74,7 +74,7 @@ export class BushField extends Group {
   }
 
   #mesh(source, capacity, name) {
-    // Geometriya umumiy, faqat egilish (xyz) va barglar ulushi (w) har mesh'da o'ziniki
+    // The geometry is shared; only the bend (xyz) and the share of leaves (w) belong to each mesh
     const g = source.clone();
     for (const [key, attribute] of Object.entries(source.attributes)) g.setAttribute(key, attribute);
     g.setIndex(source.index);
@@ -88,10 +88,10 @@ export class BushField extends Group {
   }
 
   /**
-   * Har kadrda chaqiriladi.
-   * @param {number} delta soniyada
+   * Call every frame.
+   * @param {number} delta in seconds
    * @param {import('three').Camera} camera
-   * @param {Vector3} [focus] soyalar shu nuqta atrofida tushadi, odatda o'yinchi
+   * @param {Vector3} [focus] shadows are cast around this point, usually the player
    */
   update(delta, camera, focus = camera.position) {
     this.#uniforms.uTime.value += delta;
@@ -119,9 +119,9 @@ export class BushField extends Group {
         if (level < 0) continue;
         ball.center.set(it.x, it.y + (k.height / 2) * it.scale, it.z); ball.radius = r * 1.3 + 0.3;
         if (!frustum.intersectsSphere(ball)) continue;
-        // Daraja sakrab almashmaydi: chegaraga yaqin joyda ikkalasi chiziladi, barglar bittalab almashadi
+        // Levels do not switch at once: near the limit both are drawn and leaves are swapped one by one
         const t = this.#blend(d, this.distances[level - 1] ?? 0, this.distances[level]), next = k.lists[level + 1];
-        put(k.lists[level], it, next ? 1 - t : 1, next ? 1 : 1 - t); // oxirgi darajada buta kichrayib yo'qoladi
+        put(k.lists[level], it, next ? 1 - t : 1, next ? 1 : 1 - t); // at the last level the bush shrinks away
         if (next && t > 0) put(next, it, t, 1);
       }
       k.meshes.forEach((mesh, i) => { fill(mesh, k.lists[i]); mesh.count = k.lists[i].items.length; });
@@ -129,10 +129,10 @@ export class BushField extends Group {
     }
   }
 
-  /** `end` ga yaqinlashganda 0 dan 1 gacha ravon o'sadi */
+  /** Rises smoothly from 0 to 1 while approaching `end` */
   #blend(d, start, end) { return this.fade ? smoothstep(d, Math.max(start, end * (1 - this.fade)), end) : +(d >= end); }
 
-  /** Butalarga tegadigan narsalar: [{ position, radius, height }]. Joyi har kadrda o'qiladi. */
+  /** What touches the bushes: [{ position, radius, height, strength }]. Positions are read every frame. */
   get contacts() { return this.#contacts.list; }
   set contacts(list) { this.#contacts.list = list; }
 
@@ -140,7 +140,7 @@ export class BushField extends Group {
   set wind(v) { this.#uniforms.uWind.value = v; }
 
   get bushCount() { return this.#kinds.reduce((n, k) => n + k.items.length, 0); }
-  /** Oxirgi `update` da ko'rinishga tushgan uchburchaklar, soyasiz */
+  /** Triangles visible after the last `update`, without shadows */
   get triangleCount() {
     return this.#kinds.reduce((n, k) => n + k.meshes.reduce((m, x) => m + (x.geometry.index.count / 3) * x.count, 0), 0);
   }
@@ -166,7 +166,7 @@ export class BushField extends Group {
 const inverse = new Matrix4(), view = new Matrix4(), frustum = new Frustum(), ball = new Sphere();
 const eye = new Vector3(), centre = new Vector3(), at = new Vector3();
 
-// Chiziladigan butalar: `leaves` = barglarining ulushi, `scales` = o'lchami. Har kadrda xotira ajratilmaydi
+// Bushes to draw: `leaves` = share of leaves shown, `scales` = size. Reused, so frames allocate nothing
 const createList = () => ({ items: [], leaves: [], scales: [] });
 function empty(list) { list.items.length = list.leaves.length = list.scales.length = 0; }
 function put(list, item, leaves, scale) { list.items.push(item); list.leaves.push(leaves); list.scales.push(scale); }

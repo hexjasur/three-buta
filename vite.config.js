@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 
-// Demo sayt. Kutubxonani manba koddan oladi, shuning uchun o'zgarish darhol ko'rinadi.
+// The demo site. It takes the library from source, so changes show at once.
 export default defineConfig({
   root: at('./src/app'),
   base: './',

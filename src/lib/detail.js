@@ -3,10 +3,10 @@ import { placeFoliage } from './foliage.js';
 import { growSkeleton } from './skeleton.js';
 
 /**
- * Batafsillik darajalari. Son: eng ko'p nechta barg/gul/rezavor chiziladi.
- * Kamaytirilganda qolganlari kattalashadi, shuning uchun toj hajmi saqlanadi.
- * `share`: gul juda ko'p bo'lsa, `flowers` o'rniga shu ulushi qoladi. `far`: gulning yengil ko'rinishi.
- * `min`: shundan ingichka shoxlar chizilmaydi, `seg`: poya, shox, novda qirralari.
+ * Levels of detail. Numbers are the most leaves, flowers and berries drawn.
+ * The remaining ones grow larger, so the crown keeps its volume.
+ * `share`: for a bush covered in flowers, keep this share of them instead of `flowers`. `far`: use lighter flowers.
+ * `min`: thinner branches are not drawn. `seg`: sides of a stem, a branch and a twig.
  */
 export const DETAIL = {
   high: { leaf: 'full', leaves: Infinity, flowers: Infinity, share: 1, far: false, berries: Infinity, min: 0, seg: [9, 6, 4], berry: [10, 7] },
@@ -20,20 +20,20 @@ export function detailOf(name) {
   return DETAIL[name];
 }
 
-/** Sozlamalardan butaning to'liq tavsifi. Hamma daraja shu bittadan olinadi: shakli bir xil bo'ladi. */
+/** The full description of a bush. Every level of detail comes from this one, so the shape stays the same. */
 export function plantBush(options) {
   const rng = new RNG(options.seed * 7919 + 13);
   const { branches, twigs } = growSkeleton(rng, options);
   return { branches, ...placeFoliage(rng, twigs, options) };
 }
 
-/** Shu darajadagi gullar. Butani qoplab turgan gullar uzoqda ham rangini saqlaydi: ko'proq qoladi, har biri yengilroq */
+/** Flowers for one level. A bush covered in flowers must keep its colour far away: more of them stay, each one lighter */
 export function thinFlowers(items, q) {
   const dense = items.length > 500;
   return { flowers: thin(items, Math.max(q.flowers, dense ? Math.ceil(items.length * q.share) : 0)), look: !q.far ? 'near' : dense ? 'square' : 'far' };
 }
 
-/** Ro'yxatni teng oraliq bilan siyraklashtiradi, qolganlarini kattalashtiradi */
+/** Thins a list evenly and enlarges the items that stay */
 export function thin(items, max) {
   if (items.length <= max) return items;
   const grow = (items.length / Math.max(1, max)) ** 0.4;

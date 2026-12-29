@@ -1,10 +1,10 @@
 import { presets } from 'three-buta';
 
-/** Demo sozlamalari. Slayder qiymatlari: wide foizda, wind 35 = kutubxonadagi 1 */
+/** Demo settings as slider values: wide is a percentage, wind 35 equals 1 in the library */
 export const DEFAULTS = { kind: 'green', seed: 7, dens: 22, wide: 100, wind: 35, sun: 42, field: false };
 const NUMBERS = { seed: [0, 1e9], dens: [4, 34], wide: [50, 150], wind: [0, 100], sun: [10, 75] };
 
-/** Havoladagi sozlamalar. Noto'g'ri yoki begona qiymatlar tashlab ketiladi */
+/** Settings from a link. Invalid and unknown values are ignored */
 export function readLink(search) {
   const q = new URLSearchParams(search), out = {}, kind = q.get('kind');
   if (Object.hasOwn(presets, kind ?? '')) out.kind = kind;
@@ -16,7 +16,7 @@ export function readLink(search) {
   return out;
 }
 
-/** To'liq havola: standart qiymatlar qurilmaga qarab farq qiladi, shuning uchun hammasi yoziladi */
+/** A full link. Defaults differ between devices, so every value is written */
 export function linkFor(state, page) {
   const url = new URL(page);
   url.search = url.hash = '';
@@ -26,7 +26,7 @@ export function linkFor(state, page) {
   return url.href;
 }
 
-/** Kodni rang uchun bo'laklarga ajratadi: [tur, matn]. Bo'laklar qo'shilsa, aynan o'sha kod chiqadi */
+/** Splits code into [kind, text] parts for colouring. Joined together they give exactly the same code */
 export function highlight(code) {
   const kinds = [['c', /\/\/.*/], ['s', /'[^']*'/], ['k', /\b(?:import|from|const|new|return)\b/], ['n', /\b\d+(?:\.\d+)?\b/]];
   const all = new RegExp(kinds.map(([, r]) => `(${r.source})`).join('|'), 'g'), out = [];
@@ -42,7 +42,7 @@ export function highlight(code) {
 
 const round = (v) => Math.round(v * 100) / 100;
 
-/** Ekrandagi butani beradigan kod */
+/** Code that recreates the bush on the screen */
 export function codeFor({ kind, seed, dens, wide, wind, field }) {
   const power = round(wind / DEFAULTS.wind);
   if (field) {

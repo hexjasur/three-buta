@@ -2,7 +2,7 @@ import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { RNG } from './rng.js';
 
 function paint(w, h, draw) {
-  if (typeof document === 'undefined') return null; // Node (SSR, test): teksturasiz
+  if (typeof document === 'undefined') return null; // Node (SSR, tests): no texture
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -12,7 +12,7 @@ function paint(w, h, draw) {
   return t;
 }
 
-/** Barg tomirlari. Oqish-kulrang: haqiqiy rangni har barg o'zi beradi */
+/** Leaf veins in light grey: each leaf brings its own colour */
 const leafTexture = () => paint(256, 512, (g, w, h) => {
   const r = new RNG(99);
   g.fillStyle = '#d2d2d2'; g.fillRect(0, 0, w, h);
@@ -47,7 +47,7 @@ const barkTexture = () => {
 
 const make = { leaf: leafTexture, bark: barkTexture }, shared = new Map();
 
-/** Hamma butaga bitta tekstura. Oxirgi buta `release` qilganda xotira bo'shaydi. */
+/** One texture for all bushes. Memory is freed when the last bush calls `release`. */
 export function shareTexture(name) {
   if (!shared.has(name)) shared.set(name, { texture: make[name](), users: 0 });
   const entry = shared.get(name);

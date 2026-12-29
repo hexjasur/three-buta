@@ -4,14 +4,14 @@ import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import * as lib from '../src/lib/index.js';
 
-// Demo kutubxonani paket nomi bilan chaqiradi (vite'dagi alias kabi)
+// The demo imports the library by its package name, like the alias in vite.config.js
 const entry = new URL('../src/lib/index.js', import.meta.url).href;
 registerHooks({ resolve: (name, context, next) => (name === 'three-buta' ? { url: entry, shortCircuit: true } : next(name, context)) });
 const { DEFAULTS, codeFor, highlight, linkFor, readLink } = await import('../src/app/share.js');
 const { Finger } = await import('../src/app/finger.js');
 const { exportMesh } = await import('../src/app/export.js');
 
-test('havola sozlamalarni aynan qaytaradi, buzuq qiymatlarni tashlaydi', () => {
+test('a link restores the settings exactly and drops broken values', () => {
   const state = { kind: 'berry', seed: 123, dens: 9, wide: 140, wind: 0, sun: 20, field: true };
   const link = linkFor(state, 'https://example.com/three-buta/?old=1#x');
   assert.ok(link.startsWith('https://example.com/three-buta/?kind=berry&'));
@@ -21,7 +21,7 @@ test('havola sozlamalarni aynan qaytaradi, buzuq qiymatlarni tashlaydi', () => {
   assert.deepEqual(readLink('?dens=999&sun=1'), { dens: 34, sun: 10 });
 });
 
-test('nusxalangan kod ishlaydi va ekrandagi sozlamalarni beradi', () => {
+test('the copied code runs and gives the settings on the screen', () => {
   const run = (state) => {
     const code = codeFor({ ...DEFAULTS, ...state }).replace(/^import .*$/m, '');
     const added = [];
@@ -34,7 +34,7 @@ test('nusxalangan kod ishlaydi va ekrandagi sozlamalarni beradi', () => {
   assert.equal(run({ field: true }).bushCount, 110);
 });
 
-test("ko'rsatilgan kod nusxalanadigan kod bilan bir xil", () => {
+test('the code shown is the code that is copied', () => {
   for (const state of [{ kind: 'rose', wide: 130, wind: 70 }, { field: true }]) {
     const code = codeFor({ ...DEFAULTS, ...state }), parts = highlight(code);
     assert.equal(parts.map(([, text]) => text).join(''), code);
@@ -43,7 +43,7 @@ test("ko'rsatilgan kod nusxalanadigan kod bilan bir xil", () => {
   }
 });
 
-test('GLB uchun mesh: ranglar 0..1, uchburchaklar normali bilan bir tomonga qaraydi', () => {
+test('mesh for GLB: colours are 0..1 and triangles face the same way as their normals', () => {
   const g = exportMesh(new lib.Bush({ preset: 'berry', stems: 3 })).geometry, { position: p, normal: n, color } = g.attributes, ix = g.index.array;
   assert.equal(g.attributes.aRoot, undefined);
   assert.ok(color.array.every((v) => v >= 0 && v <= 1));
@@ -57,7 +57,7 @@ test('GLB uchun mesh: ranglar 0..1, uchburchaklar normali bilan bir tomonga qara
   assert.ok(wrong / (ix.length / 3) < 0.001, `${wrong}`);
 });
 
-test('ekranni burganda buta titramaydi, kursor tekkanda egiladi', () => {
+test('the bush stays still while the view turns and bends when the cursor touches it', () => {
   const bush = new lib.Bush({ stems: 3, leaves: { density: 3 } }), camera = new PerspectiveCamera(32, 1.4, 0.1, 60), target = new Vector3(0, 0.92, 0);
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
   bush.getObjectByName('branches').material.onBeforeCompile(shader);
@@ -70,19 +70,19 @@ test('ekranni burganda buta titramaydi, kursor tekkanda egiladi', () => {
   };
   const most = (n, each) => { let top = 0; for (let i = 0; i < n; i++) { each?.(i); top = Math.max(top, frame()); } return top; };
 
-  assert.ok(most(40, (i) => finger.move(-0.3 + i * 0.015, 0, false)) > 0.1, 'kursor butani turtadi');
-  most(400); assert.equal(bend.length(), 0, 'kursor tinch tursa buta tinchlanadi');
+  assert.ok(most(40, (i) => finger.move(-0.3 + i * 0.015, 0, false)) > 0.1, 'the cursor pushes the bush');
+  most(400); assert.equal(bend.length(), 0, 'the bush settles when the cursor rests');
 
   finger.down(0.2, 0, false);
-  assert.equal(most(60, (i) => { finger.move(0.2 - i * 0.01, 0, false); angle += 0.03; }), 0, 'burish paytida');
+  assert.equal(most(60, (i) => { finger.move(0.2 - i * 0.01, 0, false); angle += 0.03; }), 0, 'while turning');
   finger.up();
-  assert.equal(most(60, () => { angle += 0.02; }), 0, "tugma qo'yib yuborilgach, kamera hali aylanayotganda");
-  assert.ok(most(5, () => finger.move(0.25, 0, false)) < 0.1, 'qaytib tekkanda zarba yo\'q');
+  assert.equal(most(60, () => { angle += 0.02; }), 0, 'after the button is released and the camera still turns');
+  assert.ok(most(5, () => finger.move(0.25, 0, false)) < 0.1, 'no blow when touching again');
   most(400);
 
   finger.down(0.1, 0, true);
-  assert.ok(most(30) > 0.02, 'telefonda bosish butani turtadi');
+  assert.ok(most(30) > 0.02, 'a tap on a phone pushes the bush');
   finger.up(); most(400);
   finger.down(0.1, 0, true); finger.move(0.2, 0, true);
-  assert.equal(most(60, (i) => { finger.move(0.2 + i * 0.01, 0, true); angle += 0.03; }), 0, 'telefonda burish');
+  assert.equal(most(60, (i) => { finger.move(0.2 + i * 0.01, 0, true); angle += 0.03; }), 0, 'turning on a phone');
 });

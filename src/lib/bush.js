@@ -14,7 +14,7 @@ export class Bush extends Group {
   #materials = createMaterials({ ...this.#uniforms, ...this.#contacts.uniforms });
   #growRate = 0;
 
-  /** @param {object} [options] Sozlamalar va ixtiyoriy `preset` nomi */
+  /** @param {object} [options] Options and an optional `preset` name */
   constructor(options = {}) {
     super();
     this.name = 'Bush';
@@ -22,13 +22,13 @@ export class Bush extends Group {
     this.generate();
   }
 
-  /** Sozlamalarni o'zgartirib, butani qayta quradi. Xato bo'lsa hech narsa o'zgarmaydi */
+  /** Changes options and rebuilds the bush. On an error nothing changes */
   set(options) { change(this.options, options); return this.generate(); }
 
-  /** Tayyor ko'rinishni qo'llaydi; seed va o'lchamlar saqlanadi */
+  /** Applies a preset's look; keeps the seed and size */
   loadPreset(name) { applyPreset(this.options, name); return this.generate(); }
 
-  /** `options` ni qo'lda o'zgartirgandan keyin chaqiriladi */
+  /** Call after editing `options` directly */
   generate() {
     const o = validate(this.options), m = this.#materials, q = detailOf(o.detail), plant = plantBush(o);
     const { branches, fallen } = plant;
@@ -52,7 +52,7 @@ export class Bush extends Group {
     return this;
   }
 
-  /** Har kadrda chaqiriladi. @param {number} delta soniyada */
+  /** Call every frame. @param {number} delta in seconds */
   update(delta) {
     this.#uniforms.uTime.value += delta;
     this.#touch(delta);
@@ -71,23 +71,23 @@ export class Bush extends Group {
   }
 
   /**
-   * Butaga tegadigan narsalar: [{ position: Vector3, radius, height }], dunyo koordinatasida.
-   * Joyi har `update` da o'qiladi, shuning uchun ro'yxatni bir marta berish yetarli.
+   * What touches the bush: [{ position: Vector3, radius, height, strength }], in world coordinates.
+   * Positions are read on every `update`, so setting the list once is enough.
    */
   get contacts() { return this.#contacts.list; }
   set contacts(list) { this.#contacts.list = list; }
 
-  /** Butani bitta BufferGeometry qiladi (yerdagi barglarsiz): o'zingizning InstancedMesh yoki LOD uchun */
+  /** The bush as one BufferGeometry, without the fallen leaves, for your own InstancedMesh or LOD */
   bake(detail = this.options.detail) { return bakeGeometry(plantBush(validate(this.options)), this.options, detail); }
 
-  /** Yerdan o'sib chiqish animatsiyasi; `update` chaqirilib turishi kerak */
+  /** Animates growth out of the ground; needs `update` to be called */
   grow(seconds = 3.2) { this.growth = 0; this.#growRate = 1 / seconds; return this; }
 
-  /** 0 = yer ostida, 1 = to'liq o'sgan */
+  /** 0 = underground, 1 = fully grown */
   get growth() { return this.#uniforms.uGrow.value; }
   set growth(v) { this.#uniforms.uGrow.value = Math.min(1, Math.max(0, v)); }
 
-  /** Shamol kuchi: qayta qurmasdan darhol o'zgaradi */
+  /** Wind strength; changes at once, without a rebuild */
   get wind() { return this.#uniforms.uWind.value; }
   set wind(v) { this.options.wind = this.#uniforms.uWind.value = v; }
 
@@ -106,7 +106,7 @@ export class Bush extends Group {
     }
   }
 
-  /** Videokarta xotirasini bo'shatadi */
+  /** Frees GPU memory */
   dispose() { this.#clear(); this.#materials.dispose(); this.removeFromParent(); }
 }
 
