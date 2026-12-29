@@ -15,6 +15,8 @@ export interface Contact {
   radius?: number;
   /** Default 1.7 */
   height?: number;
+  /** 0 to 1, default 1. Raise or lower it gradually to let a contact appear or leave without a jolt. */
+  strength?: number;
 }
 
 export interface BushOptions {

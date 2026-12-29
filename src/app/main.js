@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Bush, BushField, presets } from 'three-buta';
 import { Environment } from './environment.js';
+import { Finger } from './finger.js';
 import { DEFAULTS, codeFor, highlight, linkFor, readLink } from './share.js';
 import { Sound } from './sound.js';
 
@@ -33,22 +34,13 @@ function start() {
   scene.add(environment, bush);
 
   // Kursor yoki barmoq butani turtadi
-  const finger = { position: new THREE.Vector3(), radius: 0.24, height: 0.25 };
-  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(), look = new THREE.Vector3(), hit = new THREE.Vector3();
-  let field = null, inside = false;
-  const point = (e) => { mouse.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2); inside = true; };
-  canvas.addEventListener('pointermove', point);
-  canvas.addEventListener('pointerdown', point);
-  for (const type of ['pointerleave', 'pointerup', 'pointercancel']) canvas.addEventListener(type, (e) => { if (type !== 'pointerup' || e.pointerType === 'touch') inside = false; });
-  const touch = () => {
-    ray.setFromCamera(mouse, camera);
-    // bitta buta: kameraga qaragan tekislik, maydon: yer
-    if (field) plane.set(THREE.Object3D.DEFAULT_UP, -0.3);
-    else plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(look).negate(), orbit.target);
-    const on = inside && ray.ray.intersectPlane(plane, hit);
-    if (on) finger.position.copy(hit).y -= 0.12;
-    (field ?? bush).contacts = on ? [finger] : [];
-  };
+  const finger = new Finger(camera, orbit.target);
+  let field = null;
+  const at = (e) => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2, e.pointerType === 'touch'];
+  canvas.addEventListener('pointermove', (e) => finger.move(...at(e)));
+  canvas.addEventListener('pointerdown', (e) => finger.down(...at(e)));
+  for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => finger.up());
+  canvas.addEventListener('pointerleave', () => finger.leave());
   const toggleField = () => {
     if (field) { field.dispose(); field = null; } else {
       const kinds = Object.keys(presets), items = [];
@@ -207,7 +199,7 @@ function start() {
     if (raw < 0.25) slow = lerp(slow, raw, 0.06);
     renderer.shadowMap.needsUpdate = frame % 3 === 0; // soya har 3-kadrda
     adapt(++frame);
-    touch();
+    (field ?? bush).contacts = finger.update(dt, !!field);
     if (field) field.update(dt, camera); else bush.update(dt);
     environment.update(dt, bush.wind);
     sound.update(dt, bush.wind);

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { PerspectiveCamera, Vector3 } from 'three';
 import * as lib from '../src/lib/index.js';
 
 // Demo kutubxonani paket nomi bilan chaqiradi (vite'dagi alias kabi)
 const entry = new URL('../src/lib/index.js', import.meta.url).href;
 registerHooks({ resolve: (name, context, next) => (name === 'three-buta' ? { url: entry, shortCircuit: true } : next(name, context)) });
 const { DEFAULTS, codeFor, highlight, linkFor, readLink } = await import('../src/app/share.js');
+const { Finger } = await import('../src/app/finger.js');
 const { exportMesh } = await import('../src/app/export.js');
 
 test('havola sozlamalarni aynan qaytaradi, buzuq qiymatlarni tashlaydi', () => {
@@ -53,4 +55,34 @@ test('GLB uchun mesh: ranglar 0..1, uchburchaklar normali bilan bir tomonga qara
     if ((u[1] * w[2] - u[2] * w[1]) * m[0] + (u[2] * w[0] - u[0] * w[2]) * m[1] + (u[0] * w[1] - u[1] * w[0]) * m[2] < -1e-12) wrong++;
   }
   assert.ok(wrong / (ix.length / 3) < 0.001, `${wrong}`);
+});
+
+test('ekranni burganda buta titramaydi, kursor tekkanda egiladi', () => {
+  const bush = new lib.Bush({ stems: 3, leaves: { density: 3 } }), camera = new PerspectiveCamera(32, 1.4, 0.1, 60), target = new Vector3(0, 0.92, 0);
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+  bush.getObjectByName('branches').material.onBeforeCompile(shader);
+  const bend = shader.uniforms.uBend.value, finger = new Finger(camera, target);
+  let angle = 0;
+  const frame = () => {
+    camera.position.set(Math.sin(angle) * 6, 1.9, Math.cos(angle) * 6); camera.lookAt(target); camera.updateMatrixWorld();
+    bush.contacts = finger.update(1 / 60, false); bush.update(1 / 60);
+    return bend.length();
+  };
+  const most = (n, each) => { let top = 0; for (let i = 0; i < n; i++) { each?.(i); top = Math.max(top, frame()); } return top; };
+
+  assert.ok(most(40, (i) => finger.move(-0.3 + i * 0.015, 0, false)) > 0.1, 'kursor butani turtadi');
+  most(400); assert.equal(bend.length(), 0, 'kursor tinch tursa buta tinchlanadi');
+
+  finger.down(0.2, 0, false);
+  assert.equal(most(60, (i) => { finger.move(0.2 - i * 0.01, 0, false); angle += 0.03; }), 0, 'burish paytida');
+  finger.up();
+  assert.equal(most(60, () => { angle += 0.02; }), 0, "tugma qo'yib yuborilgach, kamera hali aylanayotganda");
+  assert.ok(most(5, () => finger.move(0.25, 0, false)) < 0.1, 'qaytib tekkanda zarba yo\'q');
+  most(400);
+
+  finger.down(0.1, 0, true);
+  assert.ok(most(30) > 0.02, 'telefonda bosish butani turtadi');
+  finger.up(); most(400);
+  finger.down(0.1, 0, true); finger.move(0.2, 0, true);
+  assert.equal(most(60, (i) => { finger.move(0.2 + i * 0.01, 0, true); angle += 0.03; }), 0, 'telefonda burish');
 });

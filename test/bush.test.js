@@ -196,3 +196,19 @@ test('har preset har darajada ishlaydi, gul turi shaklni o\'zgartirmaydi', () =>
   }
   assert.throws(() => new Bush({ flowers: { form: 'star' } }), /simple, rose, ball, cone, spray/);
 });
+
+test("tegish: ro'yxatga qaytgan narsa sakrab zarba bermaydi, strength ta'sirni kamaytiradi", () => {
+  const push = (contact, frames) => {
+    const b = new Bush(small), shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+    b.getObjectByName('branches').material.onBeforeCompile(shader);
+    for (const list of frames(contact)) { b.contacts = list; b.update(1 / 60); }
+    return { bend: shader.uniforms.uBend.value, touch: shader.uniforms.uTouch.value[0] };
+  };
+  const c = { position: new Vector3(-3, 0, 0) };
+  const back = push(c, function* () { yield [c]; yield []; c.position.x = -2.7; yield []; c.position.x = -0.5; c.position.z = 0.1; yield [c]; });
+  assert.equal(back.bend.z, 0, 'titrash yo\'q');
+  const still = (strength) => push({ position: new Vector3(-0.5, 0, 0), strength }, function* (x) { for (let i = 0; i < 20; i++) yield [x]; });
+  assert.equal(still(0).bend.length(), 0);
+  assert.equal(still(0.5).touch.w, 0.175);
+  assert.ok(still(0.5).bend.x < still(1).bend.x * 0.6);
+});

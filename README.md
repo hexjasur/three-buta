@@ -126,7 +126,7 @@ bush.update(delta);
 bush.contacts = [{ position: player.position, radius: 0.35, height: 1.7 }];
 ```
 
-Set it once. `position` is the lowest point of the thing in world space, and `update()` reads it every frame. The nearest four contacts part the leaves.
+Set it once. `position` is the lowest point of the thing in world space, and `update()` reads it every frame. The nearest four contacts part the leaves. To let a contact appear or leave gently, change its `strength` between `0` and `1`.
 
 ## React Three Fiber
 
